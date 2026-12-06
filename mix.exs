@@ -26,7 +26,8 @@ defmodule FtDexParser.MixProject do
   defp deps do
     [
       {:decimal, "~> 3.2"},
-      {:stream_data, "~> 1.4", only: [:dev, :test]}
+      {:stream_data, "~> 1.4", only: [:dev, :test]},
+      {:benchee, "~> 1.5", only: :dev, runtime: false}
     ]
   end
 end
