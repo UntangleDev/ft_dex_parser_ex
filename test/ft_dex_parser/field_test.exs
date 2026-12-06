@@ -109,4 +109,37 @@ defmodule FtDexParser.FieldTest do
     assert hd(ztlr).value == "ZTLR"
     assert length(ztlr) == 5
   end
+
+  test "validates all 14 Annex A codeword group prefixes and rejects the other 12 letters" do
+    valid_groups = ~c"ACDEFHIMNRSTUV"
+
+    for letter <- ?A..?Z do
+      line = <<":79:/", letter, "ABC/VAL\r\n">>
+
+      if letter in valid_groups do
+        assert {:ok, [%Field{tag: "79", codeword: <<^letter, "ABC">>, value: "VAL"}]} =
+                 Field.tokenize(line)
+      else
+        assert {:error, %Error{reason: :invalid_codeword, field: ":79:"}} = Field.tokenize(line)
+      end
+    end
+  end
+
+  test "handles format_key/1, empty split_sub_messages/1, and mixed line endings in :any mode" do
+    assert Field.format_key(%Field{tag: "35B", codeword: nil, value: "X", line: 1}) == ":35B:"
+
+    assert Field.format_key(%Field{tag: "79", codeword: "HSMT", value: "X", line: 1}) ==
+             ":79:/HSMT/"
+
+    assert {:error, %Error{reason: :empty_input}} = Field.split_sub_messages([])
+
+    assert {:error, %Error{reason: :empty_line, line: 1}} = Field.tokenize("\r\n")
+    assert {:error, %Error{reason: :empty_input}} = Field.tokenize("\r\n", line_endings: :any)
+
+    mixed = ":79:/HSMT/OFTQ\r\n:79:/HVRN/001\n:79:/HMDE/L\r\n"
+    assert {:ok, [_, _, _]} = Field.tokenize(mixed, line_endings: :any)
+
+    assert {:error, %Error{reason: :empty_line, line: 2}} =
+             Field.tokenize(":79:/HSMT/OFTQ\n\n:79:/HVRN/001\n", line_endings: :any)
+  end
 end

@@ -177,5 +177,50 @@ defmodule FtDexParser.TypesTest do
       assert {:error, _} = Types.parse("0000000", :sequence_number)
       assert {:error, _} = Types.parse("3457", :sequence_number)
     end
+
+    test "max_a, fixed_an, and Annex B ASCII byte tables (0x00..0x7F) plus non-ASCII rejection" do
+      assert {:ok, "AB"} = Types.parse("AB", {:max_a, 3})
+      assert {:error, _} = Types.parse("", {:max_a, 3})
+      assert {:error, _} = Types.parse("ABCD", {:max_a, 3})
+      assert {:error, _} = Types.parse("A1", {:max_a, 3})
+
+      assert {:ok, "AB12"} = Types.parse("AB12", {:fixed_an, 4})
+      assert {:error, _} = Types.parse("AB1", {:fixed_an, 4})
+      assert {:error, _} = Types.parse("ab12", {:fixed_an, 4})
+
+      # Reject multi-byte UTF-8 across character sets
+      for spec <- [
+            {:max_x, 10},
+            {:max_X, 10},
+            {:max_y, 10},
+            {:max_Y, 10},
+            {:max_Q, 10},
+            {:max_s, 10}
+          ] do
+        assert {:error, _} = Types.parse("£100", spec)
+      end
+
+      # Exhaustive 0x00..0x7F check for CREST x, X, y, Y, and Q (paired with 'A' to avoid all-spaces / leading '/')
+      for b <- 0x00..0x7F do
+        s = <<"A", b, "A">>
+
+        expected_x? = b in 0x20..0x7E and b not in [?", ?|]
+        assert match?({:ok, _}, Types.parse(s, {:max_x, 5})) == expected_x?
+
+        expected_upper_x? = expected_x? and b not in ?a..?z
+        assert match?({:ok, _}, Types.parse(s, {:max_X, 5})) == expected_upper_x?
+
+        expected_y? = b in 0x20..0x7E and b not in [?", ?[, ?], ?^, ?`, ?|, ?}, ?~]
+        assert match?({:ok, _}, Types.parse(s, {:max_y, 5})) == expected_y?
+
+        expected_upper_y? = expected_y? and b not in ?a..?z
+        assert match?({:ok, _}, Types.parse(s, {:max_Y, 5})) == expected_upper_y?
+
+        expected_q? =
+          b in ?A..?Z or b in ?0..?9 or b in [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
+
+        assert match?({:ok, _}, Types.parse(s, {:max_Q, 5})) == expected_q?
+      end
+    end
   end
 end
