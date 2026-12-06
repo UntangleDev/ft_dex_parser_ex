@@ -1,0 +1,430 @@
+defmodule FtDexParser.Types do
+  @moduledoc """
+  Component format parsers and validators per Chapter 3.5, Annex A, and Annex B
+  of the Euroclear UK & International File Transfer Data Exchange Manual v29.0.
+  """
+
+  alias FtDexParser.Money
+
+  @type spec ::
+          {:fixed_n, pos_integer()}
+          | {:max_n, pos_integer()}
+          | {:fixed_a, pos_integer()}
+          | {:max_a, pos_integer()}
+          | {:fixed_an, pos_integer()}
+          | {:max_an, pos_integer()}
+          | {:max_s, pos_integer()}
+          | {:max_x, pos_integer()}
+          | {:max_X, pos_integer()}
+          | {:max_y, pos_integer()}
+          | {:max_Y, pos_integer()}
+          | {:max_Q, pos_integer()}
+          | {:decimal, pos_integer()}
+          | :flag
+          | :date
+          | :time
+          | :timestamp
+          | :isin
+          | :bic
+          | :unsigned_amount
+          | :response_split
+          | :sequence_number
+          | {:enum, spec(), %{String.t() => String.t()}}
+
+  # Annex A2.975 MODE (:79:/HMDE/)
+  @modes %{
+    "L" => "Live",
+    "R" => "Test",
+    "T" => "Trialling E",
+    "C" => "Trialling F",
+    "G" => "Trialling G",
+    "O" => "Trialling H",
+    "P" => "Trialling P",
+    "Q" => "Trialling Q",
+    "V" => "Trialling V",
+    "N" => "Trialling N"
+  }
+
+  defguardp is_digit(c) when c in ?0..?9
+  defguardp is_upper(c) when c in ?A..?Z
+  defguardp is_upper_alnum(c) when is_upper(c) or is_digit(c)
+
+  # SWIFT uppercase character set W (Section 3.5.2.1(b)(viii)-(ix) & Annex B).
+  defguardp is_swift_upper(c)
+            when is_upper_alnum(c) or
+                   c in [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
+
+  # CREST ASCII character set x (Annex B, excluding ", |, CR, LF).
+  defguardp is_crest_x(c) when c in 0x20..0x7E and c not in [?", ?|]
+
+  # CREST ASCII character set X (Annex B, as x without lowercase a-z).
+  defguardp is_crest_upper_x(c) when is_crest_x(c) and c not in ?a..?z
+
+  # CREST ASCII character set y (Annex B, excluding ", [, ], ^, `, |, }, ~, CR, LF).
+  defguardp is_crest_y(c)
+            when c in 0x20..0x7E and c not in [?", ?[, ?], ?^, ?`, ?|, ?}, ?~]
+
+  # CREST ASCII character set Y (Annex B, as y without lowercase a-z).
+  defguardp is_crest_upper_y(c) when is_crest_y(c) and c not in ?a..?z
+
+  @doc """
+  Returns the map of valid CREST message mode codes (Annex A2.975).
+  """
+  @spec modes() :: %{String.t() => String.t()}
+  def modes, do: @modes
+
+  @doc """
+  Parses and validates a raw component value according to `spec`.
+  """
+  @spec parse(binary(), spec()) :: {:ok, term()} | {:error, String.t()}
+  def parse(value, {:fixed_n, len}) when is_binary(value) do
+    if byte_size(value) == len and all_digits?(value) do
+      {:ok, String.to_integer(value)}
+    else
+      {:error, "expected fixed #{len}-digit number, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:max_n, max}) when is_binary(value) do
+    if byte_size(value) in 1..max and all_digits?(value) do
+      {:ok, String.to_integer(value)}
+    else
+      {:error, "expected 1..#{max} digit number, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:fixed_a, len}) when is_binary(value) do
+    if byte_size(value) == len and all_upper?(value) do
+      {:ok, value}
+    else
+      {:error, "expected fixed #{len} uppercase letters, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:max_a, max}) when is_binary(value) do
+    if byte_size(value) in 1..max and all_upper?(value) do
+      {:ok, value}
+    else
+      {:error, "expected 1..#{max} uppercase letters, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:fixed_an, len}) when is_binary(value) do
+    if byte_size(value) == len and all_upper_alnum?(value) do
+      {:ok, value}
+    else
+      {:error, "expected fixed #{len} uppercase alphanumeric characters, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:max_an, max}) when is_binary(value) do
+    if byte_size(value) in 1..max and all_upper_alnum?(value) do
+      {:ok, value}
+    else
+      {:error, "expected 1..#{max} uppercase alphanumeric characters, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:max_s, max}) when is_binary(value) do
+    if byte_size(value) in 1..max and (all_upper_alnum?(value) or all_spaces?(value)) do
+      {:ok, value}
+    else
+      {:error,
+       "expected 1..#{max} uppercase alphanumeric characters (no embedded spaces) or all spaces, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:max_x, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST x characters, got #{inspect(value)}"}
+
+      all_spaces?(value) ->
+        {:error, "CREST x component must not consist of all spaces"}
+
+      not all_crest_x?(value) ->
+        {:error, "contains characters outside CREST x character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
+  def parse(value, {:max_X, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST X characters, got #{inspect(value)}"}
+
+      all_spaces?(value) ->
+        {:error, "CREST X component must not consist of all spaces"}
+
+      not all_crest_upper_x?(value) ->
+        {:error, "contains characters outside CREST X character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
+  def parse(value, {:max_y, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST y characters, got #{inspect(value)}"}
+
+      not all_crest_y?(value) ->
+        {:error, "contains characters outside CREST y character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
+  def parse(value, {:max_Y, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST Y characters, got #{inspect(value)}"}
+
+      not all_crest_upper_y?(value) ->
+        {:error, "contains characters outside CREST Y character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
+  def parse(value, {:max_Q, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST Q characters, got #{inspect(value)}"}
+
+      not all_swift_upper?(value) ->
+        {:error, "contains characters outside CREST Q character set: #{inspect(value)}"}
+
+      String.starts_with?(value, "/") or String.ends_with?(value, "/") ->
+        {:error, "CREST Q component must not begin or end with '/': #{inspect(value)}"}
+
+      :binary.match(value, "//") != :nomatch ->
+        {:error, "CREST Q component must not contain '//': #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
+  def parse(value, {:decimal, max}) when is_binary(value) do
+    parse_decimal(value, max)
+  end
+
+  def parse("Y", :flag), do: {:ok, true}
+  def parse("N", :flag), do: {:ok, false}
+
+  def parse(value, :flag) when is_binary(value) do
+    {:error, "expected flag 'Y' or 'N', got #{inspect(value)}"}
+  end
+
+  def parse(value, :date) when is_binary(value) do
+    with <<y::binary-size(4), m::binary-size(2), d::binary-size(2)>> <- value,
+         true <- all_digits?(value),
+         {:ok, date} <-
+           Date.new(String.to_integer(y), String.to_integer(m), String.to_integer(d)) do
+      {:ok, date}
+    else
+      _ -> {:error, "expected valid 8-digit CCYYMMDD date, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, :time) when is_binary(value) do
+    with <<h::binary-size(2), m::binary-size(2), s::binary-size(2)>> <- value,
+         true <- all_digits?(value),
+         {:ok, time} <-
+           Time.new(String.to_integer(h), String.to_integer(m), String.to_integer(s)) do
+      {:ok, time}
+    else
+      _ -> {:error, "expected valid 6-digit HHMMSS time, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, :timestamp) when is_binary(value) do
+    with <<y::binary-size(4), mo::binary-size(2), d::binary-size(2), h::binary-size(2),
+           mi::binary-size(2), s::binary-size(2), us::binary-size(6)>> <- value,
+         true <- all_digits?(value),
+         {:ok, ndt} <-
+           NaiveDateTime.new(
+             String.to_integer(y),
+             String.to_integer(mo),
+             String.to_integer(d),
+             String.to_integer(h),
+             String.to_integer(mi),
+             String.to_integer(s),
+             {String.to_integer(us), 6}
+           ) do
+      {:ok, ndt}
+    else
+      _ ->
+        {:error, "expected valid 20-digit CCYYMMDDHHMMSSSSSSSS timestamp, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(<<"ISIN ", isin::binary-size(12)>>, :isin) do
+    if all_upper_alnum?(isin) do
+      {:ok, isin}
+    else
+      {:error,
+       "expected 'ISIN ' followed by 12 uppercase alphanumeric characters, got #{inspect("ISIN " <> isin)}"}
+    end
+  end
+
+  def parse(value, :isin) when is_binary(value) do
+    {:error,
+     "expected 'ISIN ' followed by 12 uppercase alphanumeric characters, got #{inspect(value)}"}
+  end
+
+  def parse(value, :bic) when is_binary(value) do
+    valid? =
+      case value do
+        <<bank::binary-size(4), country::binary-size(2), loc::binary-size(2)>> ->
+          all_upper?(bank) and all_upper?(country) and all_upper_alnum?(loc)
+
+        <<bank::binary-size(4), country::binary-size(2), loc::binary-size(2),
+          branch::binary-size(3)>> ->
+          all_upper?(bank) and all_upper?(country) and all_upper_alnum?(loc) and
+            all_upper_alnum?(branch)
+
+        _ ->
+          false
+      end
+
+    if valid? do
+      {:ok, value}
+    else
+      {:error, "expected Type 5 BIC (4a2a2an[3an]), got #{inspect(value)}"}
+    end
+  end
+
+  def parse(<<currency::binary-size(3), amount::binary>>, :unsigned_amount) do
+    with true <- all_upper?(currency),
+         {:ok, normalized} <- parse_decimal(amount, 15) do
+      {:ok, %Money{currency: currency, amount: normalized}}
+    else
+      false ->
+        {:error, "expected 3-letter uppercase ISO 4217 currency code, got #{inspect(currency)}"}
+
+      {:error, reason} ->
+        {:error, "invalid amount in Type 2 field: #{reason}"}
+    end
+  end
+
+  def parse(value, :unsigned_amount) when is_binary(value) do
+    {:error, "expected Type 2 unsigned amount (3a15d), got #{inspect(value)}"}
+  end
+
+  def parse(<<split::binary-size(3), code::binary-size(1)>>, :response_split) do
+    with true <- all_digits?(split),
+         n when n >= 1 <- String.to_integer(split),
+         {:ok, more?} <- parse_split_flag(code) do
+      {:ok, {n, more?}}
+    else
+      _ ->
+        {:error,
+         "expected 3-digit split number (>= 001) followed by '0' or '1', got #{inspect(split <> code)}"}
+    end
+  end
+
+  def parse(value, :response_split) when is_binary(value) do
+    {:error,
+     "expected fixed 4-digit response split number and code (3n1n), got #{inspect(value)}"}
+  end
+
+  def parse(value, :sequence_number) when is_binary(value) do
+    with {:ok, n} <- parse(value, {:fixed_n, 7}),
+         true <- n >= 1 do
+      {:ok, n}
+    else
+      _ ->
+        {:error,
+         "expected 7-digit sequence number between 0000001 and 9999999, got #{inspect(value)}"}
+    end
+  end
+
+  def parse(value, {:enum, base_spec, valid_map}) when is_binary(value) and is_map(valid_map) do
+    with {:ok, parsed} <- parse(value, base_spec) do
+      if Map.has_key?(valid_map, parsed) do
+        {:ok, parsed}
+      else
+        allowed = valid_map |> Map.keys() |> Enum.sort() |> Enum.join(", ")
+        {:error, "invalid code #{inspect(parsed)}; allowed values: #{allowed}"}
+      end
+    end
+  end
+
+  defp parse_split_flag("0"), do: {:ok, false}
+  defp parse_split_flag("1"), do: {:ok, true}
+  defp parse_split_flag(_), do: :error
+
+  # Section 3.5.7: zd where max includes the mandatory decimal comma.
+  defp parse_decimal(value, max) do
+    cond do
+      byte_size(value) < 2 or byte_size(value) > max ->
+        {:error, "expected decimal of length 2..#{max} including ',', got #{inspect(value)}"}
+
+      true ->
+        case :binary.split(value, ",", [:global]) do
+          [int_part, frac_part] when byte_size(int_part) >= 1 ->
+            if all_digits?(int_part) and all_digits?(frac_part) do
+              normalized =
+                if frac_part == "", do: int_part, else: int_part <> "." <> frac_part
+
+              {:ok, normalized}
+            else
+              {:error, "decimal must contain only digits and a single ',', got #{inspect(value)}"}
+            end
+
+          _ ->
+            {:error,
+             "decimal must have at least one integer digit and a mandatory ',', got #{inspect(value)}"}
+        end
+    end
+  end
+
+  defp all_digits?(<<>>), do: true
+  defp all_digits?(<<c, rest::binary>>) when is_digit(c), do: all_digits?(rest)
+  defp all_digits?(_), do: false
+
+  defp all_upper?(<<>>), do: true
+  defp all_upper?(<<c, rest::binary>>) when is_upper(c), do: all_upper?(rest)
+  defp all_upper?(_), do: false
+
+  defp all_upper_alnum?(<<>>), do: true
+  defp all_upper_alnum?(<<c, rest::binary>>) when is_upper_alnum(c), do: all_upper_alnum?(rest)
+  defp all_upper_alnum?(_), do: false
+
+  defp all_spaces?(<<>>), do: true
+  defp all_spaces?(<<?\s, rest::binary>>), do: all_spaces?(rest)
+  defp all_spaces?(_), do: false
+
+  defp all_swift_upper?(<<>>), do: true
+  defp all_swift_upper?(<<c, rest::binary>>) when is_swift_upper(c), do: all_swift_upper?(rest)
+  defp all_swift_upper?(_), do: false
+
+  defp all_crest_x?(<<>>), do: true
+  defp all_crest_x?(<<c, rest::binary>>) when is_crest_x(c), do: all_crest_x?(rest)
+  defp all_crest_x?(_), do: false
+
+  defp all_crest_upper_x?(<<>>), do: true
+
+  defp all_crest_upper_x?(<<c, rest::binary>>) when is_crest_upper_x(c),
+    do: all_crest_upper_x?(rest)
+
+  defp all_crest_upper_x?(_), do: false
+
+  defp all_crest_y?(<<>>), do: true
+  defp all_crest_y?(<<c, rest::binary>>) when is_crest_y(c), do: all_crest_y?(rest)
+  defp all_crest_y?(_), do: false
+
+  defp all_crest_upper_y?(<<>>), do: true
+
+  defp all_crest_upper_y?(<<c, rest::binary>>) when is_crest_upper_y(c),
+    do: all_crest_upper_y?(rest)
+
+  defp all_crest_upper_y?(_), do: false
+end

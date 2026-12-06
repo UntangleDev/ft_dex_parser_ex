@@ -1,0 +1,298 @@
+defmodule FtDexParser do
+  @moduledoc """
+  Parser for the Euroclear UK & International (CREST) File Transfer Data Exchange
+  (FT DEX) messaging format (Manual Version 29.0).
+
+  Currently provides typed parsing for:
+
+    * File envelope: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
+    * Common CREST Header (`FtDexParser.CrestHeader`)
+    * Template `CT0018` — Register Update Requests (Chapter 21.2):
+      `LRRA` (v001), `LRRQ` (v001/v002), `LSDP` (v001), `LSWP` (v001),
+      `LPPP` (v001/v002), `LCRP` (v001), `LRAP` (v001), `LSTP` (v001), `LSRP` (v001)
+    * Template `CT0015` — Status Requests / File-Ack Messages (Chapter 26.2):
+      `OFTQ` (v001), `OFTP` (v001), `OFNP` (v001), `OFIQ` (v001),
+      `OAKP` (v001), `ONKP` (v001)
+
+  Unrecognized data sub-messages are preserved as `%FtDexParser.RawSubMessage{}`
+  by default, or rejected when `unknown_messages: :error` is passed.
+
+  ## Options
+
+    * `:line_endings` - `:crlf` (default, strict per Section 3.4.1.3) or `:any`
+      (accepts `\\r\\n` or `\\n`, with an optional final terminator).
+    * `:unknown_messages` - `:raw` (default) or `:error`.
+  """
+
+  alias FtDexParser.{CrestHeader, Error, Field, File, Header, RawSubMessage, Trailer}
+
+  alias FtDexParser.Messages.{
+    LCRP,
+    LPPP,
+    LRAP,
+    LRRA,
+    LRRQ,
+    LSDP,
+    LSRP,
+    LSTP,
+    LSWP,
+    OAKP,
+    OFIQ,
+    OFNP,
+    OFTP,
+    OFTQ,
+    ONKP
+  }
+
+  @control_types ["ZHDR", "ZTLR"]
+
+  @message_parsers %{
+    # CT0018 – Register Update Requests (Chapter 21.2)
+    "LRRA" => LRRA,
+    "LRRQ" => LRRQ,
+    "LSDP" => LSDP,
+    "LSWP" => LSWP,
+    "LPPP" => LPPP,
+    "LCRP" => LCRP,
+    "LRAP" => LRAP,
+    "LSTP" => LSTP,
+    "LSRP" => LSRP,
+    # CT0015 – Status Requests / File-Ack Messages (Chapter 26.2)
+    "OFTQ" => OFTQ,
+    "OFTP" => OFTP,
+    "OFNP" => OFNP,
+    "OFIQ" => OFIQ,
+    "OAKP" => OAKP,
+    "ONKP" => ONKP
+  }
+
+  @doc """
+  Parses a complete FT DEX file transfer message (`ZHDR`, one or more data
+  sub-messages, and `ZTLR`).
+  """
+  @spec parse(binary(), keyword()) :: {:ok, File.t()} | {:error, Error.t()}
+  def parse(binary, opts \\ []) when is_binary(binary) do
+    unknown_mode = get_unknown_mode!(opts)
+
+    with {:ok, fields} <- Field.tokenize(binary, opts),
+         {:ok, groups} <- Field.split_sub_messages(fields),
+         {:ok, header_fields, body_groups, trailer_fields} <- split_envelope(groups),
+         {:ok, header} <- Header.parse(header_fields),
+         :ok <- check_item_number(header.item_number, 1, first_line(header_fields)),
+         {:ok, messages, next_item} <-
+           parse_body_groups(body_groups, 2, Header.response?(header), unknown_mode, []),
+         {:ok, trailer} <- Trailer.parse(trailer_fields),
+         :ok <- check_item_number(trailer.item_number, next_item, first_line(trailer_fields)),
+         :ok <- check_item_count(trailer.item_count, next_item, first_line(trailer_fields)) do
+      {:ok, %File{header: header, messages: messages, trailer: trailer}}
+    end
+  end
+
+  @doc """
+  Same as `parse/2`, raising `FtDexParser.Error` on failure.
+  """
+  @spec parse!(binary(), keyword()) :: File.t()
+  def parse!(binary, opts \\ []) when is_binary(binary) do
+    case parse(binary, opts) do
+      {:ok, file} -> file
+      {:error, error} -> raise error
+    end
+  end
+
+  @doc """
+  Reads a file from disk and parses it with `parse/2`.
+  """
+  @spec parse_file(Path.t(), keyword()) ::
+          {:ok, File.t()} | {:error, Error.t() | Elixir.File.posix()}
+  def parse_file(path, opts \\ []) do
+    case Elixir.File.read(path) do
+      {:ok, binary} -> parse(binary, opts)
+      {:error, _} = err -> err
+    end
+  end
+
+  @doc """
+  Parses a single standalone data sub-message (without `ZHDR`/`ZTLR` envelope).
+  """
+  @spec parse_sub_message(binary(), keyword()) :: {:ok, File.sub_message()} | {:error, Error.t()}
+  def parse_sub_message(binary, opts \\ []) when is_binary(binary) do
+    unknown_mode = get_unknown_mode!(opts)
+
+    with {:ok, fields} <- Field.tokenize(binary, opts),
+         {:ok, groups} <- Field.split_sub_messages(fields) do
+      case groups do
+        [single] ->
+          decode_data_sub_message(single, nil, unknown_mode)
+
+        [_first, second | _] ->
+          {:error,
+           Error.new(
+             :multiple_sub_messages,
+             "expected a single sub-message, found another starting at line #{first_line(second)}",
+             line: first_line(second),
+             field: ":79:/HSMT/"
+           )}
+      end
+    end
+  end
+
+  defp split_envelope([only]) do
+    case only do
+      [%Field{tag: "79", codeword: "HSMT", value: "ZHDR"} | _] ->
+        {:error,
+         Error.new(
+           :missing_trailer,
+           "file transfer message is missing data sub-messages and ZTLR trailer",
+           line: last_line(only)
+         )}
+
+      [%Field{} = first | _] ->
+        {:error,
+         Error.new(
+           :invalid_header,
+           "expected file transfer header ZHDR, got #{inspect(first.value)}",
+           line: first.line,
+           field: Field.format_key(first)
+         )}
+    end
+  end
+
+  defp split_envelope([header_fields, trailer_fields]) do
+    with {:ok, _header} <- Header.parse(header_fields),
+         {:ok, _trailer} <- Trailer.parse(trailer_fields) do
+      {:error,
+       Error.new(
+         :missing_data_messages,
+         "file transfer message must contain at least one data sub-message (Section 2.4.1)",
+         line: first_line(trailer_fields)
+       )}
+    end
+  end
+
+  defp split_envelope([header_fields | rest]) do
+    {body_groups, [trailer_fields]} = Enum.split(rest, -1)
+    {:ok, header_fields, body_groups, trailer_fields}
+  end
+
+  defp parse_body_groups([], expected_item, _response?, _unknown_mode, acc) do
+    {:ok, Enum.reverse(acc), expected_item}
+  end
+
+  defp parse_body_groups([group | rest], expected_item, response?, unknown_mode, acc) do
+    with {:ok, msg} <- decode_data_sub_message(group, response?, unknown_mode),
+         :ok <- check_item_number(msg.header.item_number, expected_item, first_line(group)) do
+      parse_body_groups(rest, expected_item + 1, response?, unknown_mode, [msg | acc])
+    end
+  end
+
+  defp decode_data_sub_message(
+         [%Field{tag: "79", codeword: "HSMT", value: type, line: line} | _],
+         _response?,
+         _unknown_mode
+       )
+       when type in @control_types do
+    {:error,
+     Error.new(
+       :unexpected_control_message,
+       "unexpected control sub-message #{type} where a data sub-message was expected",
+       line: line,
+       field: ":79:/HSMT/"
+     )}
+  end
+
+  defp decode_data_sub_message(fields, response?, unknown_mode) do
+    line = first_line(fields)
+
+    with {:ok, header, body_fields} <- CrestHeader.parse(fields),
+         :ok <- check_response_consistency(header, response?, line) do
+      dispatch_message(header, body_fields, line, unknown_mode)
+    end
+  end
+
+  defp dispatch_message(%CrestHeader{sub_message_type: type} = header, body_fields, line, mode) do
+    case Map.fetch(@message_parsers, type) do
+      {:ok, parser} ->
+        parser.parse(header, body_fields, fallback_line: line)
+
+      :error when mode == :raw ->
+        {:ok, %RawSubMessage{header: header, fields: body_fields}}
+
+      :error when mode == :error ->
+        {:error,
+         Error.new(
+           :unsupported_message_type,
+           "unsupported sub-message type #{header.sub_message_type} (version #{header.version})",
+           line: line,
+           field: ":79:/HSMT/",
+           item_number: header.item_number
+         )}
+    end
+  end
+
+  defp check_item_number(actual, expected, _line) when actual == expected, do: :ok
+
+  defp check_item_number(actual, expected, line) do
+    {:error,
+     Error.new(
+       :invalid_item_sequence,
+       "expected sequential item number #{expected}, got #{actual} (Annex A2.635)",
+       line: line,
+       field: ":79:/HSEQ/",
+       item_number: actual
+     )}
+  end
+
+  defp check_item_count(actual, expected, _line) when actual == expected, do: :ok
+
+  defp check_item_count(actual, expected, line) do
+    {:error,
+     Error.new(
+       :item_count_mismatch,
+       "ZTLR item count :79:/NFTC/ is #{actual}, but file contains #{expected} items",
+       line: line,
+       field: ":79:/NFTC/",
+       item_number: expected
+     )}
+  end
+
+  defp check_response_consistency(_header, nil, _line), do: :ok
+
+  defp check_response_consistency(%CrestHeader{item_response_number: nil} = header, true, line) do
+    {:error,
+     Error.new(
+       :missing_item_response_number,
+       "response file sub-message requires :79:/HRSQ/ (Section 3.3.2)",
+       line: line,
+       field: ":79:/HRSQ/",
+       item_number: header.item_number
+     )}
+  end
+
+  defp check_response_consistency(%CrestHeader{item_response_number: n} = header, false, line)
+       when not is_nil(n) do
+    {:error,
+     Error.new(
+       :unexpected_item_response_number,
+       "request file sub-message must omit :79:/HRSQ/ (Section 3.3.2)",
+       line: line,
+       field: ":79:/HRSQ/",
+       item_number: header.item_number
+     )}
+  end
+
+  defp check_response_consistency(_header, _response?, _line), do: :ok
+
+  defp get_unknown_mode!(opts) do
+    case Keyword.get(opts, :unknown_messages, :raw) do
+      mode when mode in [:raw, :error] ->
+        mode
+
+      other ->
+        raise ArgumentError,
+              "invalid :unknown_messages option #{inspect(other)}, expected :raw or :error"
+    end
+  end
+
+  defp first_line([%Field{line: line} | _]), do: line
+  defp last_line(fields), do: List.last(fields).line
+end

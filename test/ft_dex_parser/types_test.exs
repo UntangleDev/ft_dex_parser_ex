@@ -1,0 +1,167 @@
+defmodule FtDexParser.TypesTest do
+  use ExUnit.Case, async: true
+
+  alias FtDexParser.{Money, Types}
+
+  describe "numeric and string formats" do
+    test "fixed and max whole numbers" do
+      assert {:ok, 1} = Types.parse("001", {:fixed_n, 3})
+      assert {:error, _} = Types.parse("1", {:fixed_n, 3})
+      assert {:error, _} = Types.parse("01A", {:fixed_n, 3})
+
+      assert {:ok, 1} = Types.parse("1", {:max_n, 4})
+      assert {:ok, 42} = Types.parse("0042", {:max_n, 4})
+      assert {:error, _} = Types.parse("", {:max_n, 4})
+      assert {:error, _} = Types.parse("12345", {:max_n, 4})
+    end
+
+    test "fixed and max alpha / alphanumeric" do
+      assert {:ok, "GB"} = Types.parse("GB", {:fixed_a, 2})
+      assert {:error, _} = Types.parse("gb", {:fixed_a, 2})
+      assert {:error, _} = Types.parse("G1", {:fixed_a, 2})
+      assert {:error, _} = Types.parse("GBR", {:fixed_a, 2})
+
+      assert {:ok, "PRT01"} = Types.parse("PRT01", {:max_an, 5})
+      assert {:ok, "A"} = Types.parse("A", {:max_an, 5})
+      assert {:error, _} = Types.parse("PRT012", {:max_an, 5})
+      assert {:error, _} = Types.parse("prt01", {:max_an, 5})
+      assert {:error, _} = Types.parse("PRT-1", {:max_an, 5})
+    end
+
+    test "CREST S format (alnum without embedded spaces, or all spaces)" do
+      assert {:ok, "ABC001"} = Types.parse("ABC001", {:max_s, 8})
+      assert {:ok, "        "} = Types.parse("        ", {:max_s, 8})
+      assert {:ok, " "} = Types.parse(" ", {:max_s, 8})
+      assert {:error, _} = Types.parse("AB CD", {:max_s, 8})
+      assert {:error, _} = Types.parse(" ABC", {:max_s, 8})
+      assert {:error, _} = Types.parse("ABC ", {:max_s, 8})
+      assert {:error, _} = Types.parse("abc", {:max_s, 8})
+      assert {:error, _} = Types.parse("123456789", {:max_s, 8})
+    end
+
+    test "CREST X format (Annex B uppercase, excludes all-spaces, quote, pipe)" do
+      assert {:ok, "OP001"} = Types.parse("OP001", {:max_X, 8})
+      assert {:ok, "OP-01_#"} = Types.parse("OP-01_#", {:max_X, 8})
+      assert {:error, _} = Types.parse("   ", {:max_X, 8})
+      assert {:error, _} = Types.parse("op001", {:max_X, 8})
+      assert {:error, _} = Types.parse("OP\"1", {:max_X, 8})
+      assert {:error, _} = Types.parse("OP|1", {:max_X, 8})
+      assert {:error, _} = Types.parse("123456789", {:max_X, 8})
+    end
+
+    test "CREST x, y, and Y formats (Annex B)" do
+      assert {:ok, "Cert-Ref_01a"} = Types.parse("Cert-Ref_01a", {:max_x, 20})
+      assert {:ok, "[tilde~ok]"} = Types.parse("[tilde~ok]", {:max_x, 20})
+      assert {:error, _} = Types.parse("   ", {:max_x, 20})
+      assert {:error, _} = Types.parse("bad\"quote", {:max_x, 20})
+      assert {:error, _} = Types.parse("bad|pipe", {:max_x, 20})
+
+      assert {:ok, "Mr John O'Smith {Jr"} = Types.parse("Mr John O'Smith {Jr", {:max_y, 35})
+
+      assert {:ok, "10 High St, London"} = Types.parse("10 High St, London", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad [Bracket]", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad } Brace", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad ~ Tilde", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad ^ Caret", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad ` Tick", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad \" Quote", {:max_y, 35})
+      assert {:error, _} = Types.parse("Bad | Pipe", {:max_y, 35})
+
+      assert {:ok, "EC2N 1HQ"} = Types.parse("EC2N 1HQ", {:max_Y, 8})
+      assert {:error, _} = Types.parse("ec2n 1hq", {:max_Y, 8})
+      assert {:error, _} = Types.parse("EC2N 1HQX", {:max_Y, 8})
+    end
+
+    test "flag format (Y/N)" do
+      assert {:ok, true} = Types.parse("Y", :flag)
+      assert {:ok, false} = Types.parse("N", :flag)
+      assert {:error, _} = Types.parse("y", :flag)
+      assert {:error, _} = Types.parse("1", :flag)
+    end
+
+    test "CREST Q format (SWIFT uppercase, no leading/trailing '/' or '//')" do
+      assert {:ok, "TRANSREF-01"} = Types.parse("TRANSREF-01", {:max_Q, 16})
+      assert {:ok, "REF/2025:A+B"} = Types.parse("REF/2025:A+B", {:max_Q, 16})
+      assert {:error, _} = Types.parse("/REF01", {:max_Q, 16})
+      assert {:error, _} = Types.parse("REF01/", {:max_Q, 16})
+      assert {:error, _} = Types.parse("REF//01", {:max_Q, 16})
+      assert {:error, _} = Types.parse("ref01", {:max_Q, 16})
+      assert {:error, _} = Types.parse("REF_01", {:max_Q, 16})
+      assert {:error, _} = Types.parse("12345678901234567", {:max_Q, 16})
+    end
+  end
+
+  describe "decimals, money, identifiers, and temporal types" do
+    test "decimal comma format 15d" do
+      assert {:ok, "26000"} = Types.parse("26000,", {:decimal, 15})
+      assert {:ok, "0"} = Types.parse("0,", {:decimal, 15})
+      assert {:ok, "55000.00"} = Types.parse("55000,00", {:decimal, 15})
+      assert {:ok, "00100.125"} = Types.parse("00100,125", {:decimal, 15})
+      assert {:ok, "12345678901234"} = Types.parse("12345678901234,", {:decimal, 15})
+
+      assert {:error, _} = Types.parse("123456789012345,", {:decimal, 15})
+      assert {:error, _} = Types.parse("26000", {:decimal, 15})
+      assert {:error, _} = Types.parse(",50", {:decimal, 15})
+      assert {:error, _} = Types.parse(",", {:decimal, 15})
+      assert {:error, _} = Types.parse("10,00,00", {:decimal, 15})
+      assert {:error, _} = Types.parse("N10,00", {:decimal, 15})
+      assert {:error, _} = Types.parse("10.00", {:decimal, 15})
+    end
+
+    test "Type 2 unsigned monetary amount" do
+      assert {:ok, %Money{currency: "GBP", amount: "55000.00"}} =
+               Types.parse("GBP55000,00", :unsigned_amount)
+
+      assert {:ok, %Money{currency: "EUR", amount: "100"}} =
+               Types.parse("EUR100,", :unsigned_amount)
+
+      assert {:error, _} = Types.parse("gbp100,00", :unsigned_amount)
+      assert {:error, _} = Types.parse("GB100,00", :unsigned_amount)
+      assert {:error, _} = Types.parse("GBP100", :unsigned_amount)
+      assert {:error, _} = Types.parse("GBPN100,00", :unsigned_amount)
+    end
+
+    test "Type 4 ISIN" do
+      assert {:ok, "GB0010020041"} = Types.parse("ISIN GB0010020041", :isin)
+      assert {:error, _} = Types.parse("GB0010020041", :isin)
+      assert {:error, _} = Types.parse("ISIN GB001002004", :isin)
+      assert {:error, _} = Types.parse("ISIN gb0010020041", :isin)
+    end
+
+    test "Type 5 BIC" do
+      assert {:ok, "UKUSER01"} = Types.parse("UKUSER01", :bic)
+      assert {:ok, "BARCGB22XXX"} = Types.parse("BARCGB22XXX", :bic)
+      assert {:error, _} = Types.parse("1234GB22", :bic)
+      assert {:error, _} = Types.parse("BARC1222", :bic)
+      assert {:error, _} = Types.parse("BARCGB22X", :bic)
+      assert {:error, _} = Types.parse("barcgb22", :bic)
+    end
+
+    test "date, time, and 20-digit timestamp" do
+      assert {:ok, ~D[2025-09-17]} = Types.parse("20250917", :date)
+      assert {:error, _} = Types.parse("20250230", :date)
+      assert {:error, _} = Types.parse("2025917", :date)
+
+      assert {:ok, ~T[10:03:00]} = Types.parse("100300", :time)
+      assert {:error, _} = Types.parse("250000", :time)
+
+      assert {:ok, ~N[2025-09-17 12:05:04.123456]} =
+               Types.parse("20250917120504123456", :timestamp)
+
+      assert {:error, _} = Types.parse("20250917120504", :timestamp)
+      assert {:error, _} = Types.parse("20251317120504000000", :timestamp)
+    end
+
+    test "response split number and sequence number" do
+      assert {:ok, {1, false}} = Types.parse("0010", :response_split)
+      assert {:ok, {12, true}} = Types.parse("0121", :response_split)
+      assert {:error, _} = Types.parse("0000", :response_split)
+      assert {:error, _} = Types.parse("0012", :response_split)
+      assert {:error, _} = Types.parse("010", :response_split)
+
+      assert {:ok, 3457} = Types.parse("0003457", :sequence_number)
+      assert {:error, _} = Types.parse("0000000", :sequence_number)
+      assert {:error, _} = Types.parse("3457", :sequence_number)
+    end
+  end
+end
