@@ -132,7 +132,17 @@ defmodule FtDexParser.Template do
     later_keys = collect_keys(rest_specs)
 
     with {:ok, items, rest_fields} <-
-           parse_block(fields, attr, min_count, item_template, later_keys, item_number, last_line) do
+           parse_block(
+             fields,
+             attr,
+             min_count,
+             item_template,
+             later_keys,
+             seen,
+             skipped,
+             item_number,
+             last_line
+           ) do
       block_keys = collect_keys(item_template)
 
       do_parse(
@@ -189,7 +199,17 @@ defmodule FtDexParser.Template do
     end
   end
 
-  defp parse_block(fields, attr, min_count, item_template, later_keys, item_number, last_line) do
+  defp parse_block(
+         fields,
+         attr,
+         min_count,
+         item_template,
+         later_keys,
+         outer_seen,
+         outer_skipped,
+         item_number,
+         last_line
+       ) do
     item_keys = collect_keys(item_template)
     first_key = item_template |> hd() |> elem(0)
 
@@ -201,6 +221,8 @@ defmodule FtDexParser.Template do
       item_keys,
       first_key,
       later_keys,
+      outer_seen,
+      outer_skipped,
       MapSet.new(),
       MapSet.new(),
       [],
@@ -217,6 +239,8 @@ defmodule FtDexParser.Template do
          _item_keys,
          _first_key,
          _later_keys,
+         _outer_seen,
+         _outer_skipped,
          _prev_seen,
          _prev_skipped,
          _items,
@@ -241,6 +265,8 @@ defmodule FtDexParser.Template do
          _item_keys,
          _first_key,
          _later_keys,
+         _outer_seen,
+         _outer_skipped,
          _prev_seen,
          _prev_skipped,
          items,
@@ -285,6 +311,8 @@ defmodule FtDexParser.Template do
          item_keys,
          first_key,
          later_keys,
+         outer_seen,
+         outer_skipped,
          prev_seen,
          prev_skipped,
          items,
@@ -313,6 +341,30 @@ defmodule FtDexParser.Template do
          Error.new(
            :out_of_order_field,
            "field #{label} appeared out of template order in repeating block #{attr}",
+           line: next_field.line,
+           field: label,
+           item_number: item_number
+         )}
+
+      not MapSet.member?(item_keys, next_key) and MapSet.member?(outer_seen, next_key) ->
+        label = Field.format_key(next_field)
+
+        {:error,
+         Error.new(
+           :duplicate_field,
+           "duplicate field #{label}",
+           line: next_field.line,
+           field: label,
+           item_number: item_number
+         )}
+
+      not MapSet.member?(item_keys, next_key) and MapSet.member?(outer_skipped, next_key) ->
+        label = Field.format_key(next_field)
+
+        {:error,
+         Error.new(
+           :out_of_order_field,
+           "field #{label} appeared out of template order",
            line: next_field.line,
            field: label,
            item_number: item_number
@@ -361,6 +413,8 @@ defmodule FtDexParser.Template do
               item_keys,
               first_key,
               later_keys,
+              outer_seen,
+              outer_skipped,
               seen,
               skipped,
               [item | items],

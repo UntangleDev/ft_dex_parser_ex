@@ -51,7 +51,7 @@ defmodule FtDexParser.Field do
   """
   @spec tokenize(binary(), keyword()) :: {:ok, [t()]} | {:error, Error.t()}
   def tokenize(binary, opts \\ []) when is_binary(binary) do
-    line_endings = Keyword.get(opts, :line_endings, :crlf)
+    line_endings = get_line_endings!(opts)
 
     with {:ok, lines} <- split_lines(binary, line_endings) do
       parse_lines(lines, 1, [])
@@ -180,8 +180,15 @@ defmodule FtDexParser.Field do
     end
   end
 
-  defp split_lines(_binary, other) do
-    raise ArgumentError, "invalid :line_endings option #{inspect(other)}, expected :crlf or :any"
+  defp get_line_endings!(opts) do
+    case Keyword.get(opts, :line_endings, :crlf) do
+      mode when mode in [:crlf, :any] ->
+        mode
+
+      other ->
+        raise ArgumentError,
+              "invalid :line_endings option #{inspect(other)}, expected :crlf or :any"
+    end
   end
 
   defp validate_crlf_lines(lines, start_line) do
