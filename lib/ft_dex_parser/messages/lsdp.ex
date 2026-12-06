@@ -8,7 +8,7 @@ defmodule FtDexParser.Messages.LSDP do
   terminated by `:18A:` block counts:
 
     * `stock_deposit_certificates` (0+ `%CT0018.Certificate{}`)
-    * `certificate_shapes` (0+ dot-normalized decimal strings)
+    * `certificate_shapes` (0+ `Decimal.t()` values)
     * `investor_details` (1+ `%CT0018.Investor{}`)
   """
 
@@ -75,7 +75,7 @@ defmodule FtDexParser.Messages.LSDP do
           credit_account_id: String.t() | nil,
           credit_nationality_declaration: String.t() | nil,
           debit_nationality_declaration: String.t() | nil,
-          quantity: String.t(),
+          quantity: Decimal.t(),
           broker_id: String.t() | nil,
           designation: String.t(),
           transaction_reference: String.t(),
@@ -92,7 +92,7 @@ defmodule FtDexParser.Messages.LSDP do
           counter_location: String.t(),
           dematerialisation_only: boolean(),
           stock_deposit_certificates: [Certificate.t()],
-          certificate_shapes: [String.t()],
+          certificate_shapes: [Decimal.t()],
           investor_details: [Investor.t()]
         }
 

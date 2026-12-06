@@ -1,6 +1,6 @@
 # FtDexParser
 
-Zero-dependency Elixir parser for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) messaging format (**Version 29.0**).
+Elixir parser for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) messaging format (**Version 29.0**).
 
 Currently implements:
 
@@ -25,7 +25,7 @@ Currently implements:
   - `OFIQ` (v001) — File Transfer Item Request
   - `OAKP` (v001) — File Transfer Item Ack Response
   - `ONKP` (v001) — File Transfer Item Nak Response
-- Lossless decimal strings for quantities/shapes and `%FtDexParser.Money{}` for monetary amounts (ISO 4217 currency + dot-normalized decimal string)
+- Exact `Decimal` values for quantities, unit breakdowns, certificate shapes, and `%FtDexParser.Money{}` amounts (preserving wire scale)
 - Fallback `%FtDexParser.RawSubMessage{}` preservation for other message types
 
 ## Usage

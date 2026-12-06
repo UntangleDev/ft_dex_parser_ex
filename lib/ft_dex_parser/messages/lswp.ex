@@ -7,7 +7,7 @@ defmodule FtDexParser.Messages.LSWP do
   participant account into a certificated investor's name. Includes two
   repeating blocks terminated by `:18A:` block counts:
 
-    * `certificate_shapes` (0+ dot-normalized decimal strings)
+    * `certificate_shapes` (0+ `Decimal.t()` values)
     * `investor_details` (1+ `%CT0018.Investor{}`)
   """
 
@@ -68,7 +68,7 @@ defmodule FtDexParser.Messages.LSWP do
           debit_party_stock_id: String.t(),
           debit_account_id: String.t() | nil,
           debit_nationality_declaration: String.t() | nil,
-          quantity: String.t(),
+          quantity: Decimal.t(),
           broker_id: String.t() | nil,
           settled_by_circles_timestamp: NaiveDateTime.t() | nil,
           designation: String.t(),
@@ -81,7 +81,7 @@ defmodule FtDexParser.Messages.LSWP do
           bad_delivery_reason: String.t() | nil,
           bad_delivery_status: String.t() | nil,
           counter_location: String.t(),
-          certificate_shapes: [String.t()],
+          certificate_shapes: [Decimal.t()],
           investor_details: [Investor.t()]
         }
 

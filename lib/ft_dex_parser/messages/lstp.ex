@@ -55,7 +55,7 @@ defmodule FtDexParser.Messages.LSTP do
           credit_account_id: String.t() | nil,
           debit_party_stock_id: String.t() | nil,
           debit_account_id: String.t() | nil,
-          quantity: String.t(),
+          quantity: Decimal.t(),
           settled_by_circles_timestamp: NaiveDateTime.t() | nil,
           taken_timestamp: NaiveDateTime.t(),
           registered_date: Date.t() | nil,

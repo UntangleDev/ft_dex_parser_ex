@@ -53,7 +53,7 @@ defmodule FtDexParser.Messages.LRAP do
           debit_party_stock_id: String.t() | nil,
           debit_account_id: String.t() | nil,
           debit_nationality_declaration: String.t() | nil,
-          quantity: String.t(),
+          quantity: Decimal.t(),
           settled_by_circles_timestamp: NaiveDateTime.t() | nil,
           transaction_reference: String.t() | nil,
           taken_timestamp: NaiveDateTime.t(),

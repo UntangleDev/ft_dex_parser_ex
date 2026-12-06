@@ -81,7 +81,7 @@ defmodule FtDexParser.Messages.LPPP do
           debit_party_stock_id: String.t(),
           debit_account_id: String.t() | nil,
           debit_nationality_declaration: String.t() | nil,
-          quantity: String.t(),
+          quantity: Decimal.t(),
           consideration: Money.t() | nil,
           broker_id: String.t() | nil,
           settled_by_circles_timestamp: NaiveDateTime.t() | nil,
@@ -95,8 +95,8 @@ defmodule FtDexParser.Messages.LPPP do
           bad_delivery_reason: String.t() | nil,
           transaction_type: String.t(),
           bad_delivery_status: String.t() | nil,
-          group_1_units: String.t() | nil,
-          group_2_units: String.t() | nil,
+          group_1_units: Decimal.t() | nil,
+          group_2_units: Decimal.t() | nil,
           credit_party_transaction_reference: String.t() | nil,
           debit_party_transaction_reference: String.t() | nil
         }

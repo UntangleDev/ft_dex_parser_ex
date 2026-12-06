@@ -93,11 +93,21 @@ defmodule FtDexParser.TypesTest do
 
   describe "decimals, money, identifiers, and temporal types" do
     test "decimal comma format 15d" do
-      assert {:ok, "26000"} = Types.parse("26000,", {:decimal, 15})
-      assert {:ok, "0"} = Types.parse("0,", {:decimal, 15})
-      assert {:ok, "55000.00"} = Types.parse("55000,00", {:decimal, 15})
-      assert {:ok, "00100.125"} = Types.parse("00100,125", {:decimal, 15})
-      assert {:ok, "12345678901234"} = Types.parse("12345678901234,", {:decimal, 15})
+      assert {:ok, d1} = Types.parse("26000,", {:decimal, 15})
+      assert d1 == Decimal.new("26000")
+
+      assert {:ok, d2} = Types.parse("0,", {:decimal, 15})
+      assert d2 == Decimal.new("0")
+
+      assert {:ok, d3} = Types.parse("55000,00", {:decimal, 15})
+      assert d3 == Decimal.new("55000.00")
+      assert Decimal.to_string(d3) == "55000.00"
+
+      assert {:ok, d4} = Types.parse("00100,125", {:decimal, 15})
+      assert d4 == Decimal.new("100.125")
+
+      assert {:ok, d5} = Types.parse("12345678901234,", {:decimal, 15})
+      assert d5 == Decimal.new("12345678901234")
 
       assert {:error, _} = Types.parse("123456789012345,", {:decimal, 15})
       assert {:error, _} = Types.parse("26000", {:decimal, 15})
@@ -109,11 +119,15 @@ defmodule FtDexParser.TypesTest do
     end
 
     test "Type 2 unsigned monetary amount" do
-      assert {:ok, %Money{currency: "GBP", amount: "55000.00"}} =
+      assert {:ok, %Money{currency: "GBP", amount: amount}} =
                Types.parse("GBP55000,00", :unsigned_amount)
 
-      assert {:ok, %Money{currency: "EUR", amount: "100"}} =
+      assert amount == Decimal.new("55000.00")
+
+      assert {:ok, %Money{currency: "EUR", amount: amount2}} =
                Types.parse("EUR100,", :unsigned_amount)
+
+      assert amount2 == Decimal.new("100")
 
       assert {:error, _} = Types.parse("gbp100,00", :unsigned_amount)
       assert {:error, _} = Types.parse("GB100,00", :unsigned_amount)

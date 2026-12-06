@@ -257,7 +257,7 @@ defmodule FtDexParser.Messages.CT0018Test do
                }
              ]
 
-      assert msg.certificate_shapes == ["3000", "2000.50"]
+      assert msg.certificate_shapes == [Decimal.new("3000"), Decimal.new("2000.50")]
 
       assert [
                %Investor{
@@ -376,7 +376,7 @@ defmodule FtDexParser.Messages.CT0018Test do
       assert msg.debit_party_stock_id == "PRT01"
       assert msg.debit_account_id == nil
       assert msg.counter_location == "G"
-      assert msg.certificate_shapes == ["2500"]
+      assert msg.certificate_shapes == [Decimal.new("2500")]
       assert length(msg.investor_details) == 1
 
       # LSWP does not allow stock deposit certificates (:35E:)

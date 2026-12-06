@@ -146,7 +146,7 @@ defmodule FtDexParserTest do
                     debit_party_stock_id: "PRT01",
                     debit_account_id: "DBACCT01",
                     debit_nationality_declaration: nil,
-                    quantity: "26000",
+                    quantity: quantity,
                     consideration: nil,
                     broker_id: nil,
                     settled_by_circles_timestamp: nil,
@@ -174,6 +174,8 @@ defmodule FtDexParserTest do
                   item_count: 3
                 }
               }} = FtDexParser.parse(raw)
+
+      assert quantity == Decimal.new("26000")
     end
 
     test "parses a full LPPP v002 message with all 28 body fields" do
@@ -186,8 +188,8 @@ defmodule FtDexParserTest do
       assert msg.registration_request_drop_number == 2
       assert msg.credit_nationality_declaration == "GB"
       assert msg.debit_nationality_declaration == "IE"
-      assert msg.quantity == "1500.7500"
-      assert msg.consideration == %Money{currency: "GBP", amount: "55000.00"}
+      assert msg.quantity == Decimal.new("1500.7500")
+      assert msg.consideration == %Money{currency: "GBP", amount: Decimal.new("55000.00")}
       assert msg.broker_id == "BRK01"
       assert msg.settled_by_circles_timestamp == ~N[2025-09-17 08:59:58.000001]
       assert msg.transaction_reference == "TRANSREF-01/A"
@@ -198,8 +200,8 @@ defmodule FtDexParserTest do
       assert msg.bad_delivery_reason == "I"
       assert msg.transaction_type == "DEL"
       assert msg.bad_delivery_status == "C"
-      assert msg.group_1_units == "1000.2500"
-      assert msg.group_2_units == "500.5000"
+      assert msg.group_1_units == Decimal.new("1000.2500")
+      assert msg.group_2_units == Decimal.new("500.5000")
       assert msg.credit_party_transaction_reference == "CREDIT-REF-01"
       assert msg.debit_party_transaction_reference == "DEBIT-REF-01"
     end

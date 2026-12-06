@@ -371,10 +371,14 @@ defmodule FtDexParser.Types do
         case :binary.split(value, ",", [:global]) do
           [int_part, frac_part] when byte_size(int_part) >= 1 ->
             if all_digits?(int_part) and all_digits?(frac_part) do
-              normalized =
-                if frac_part == "", do: int_part, else: int_part <> "." <> frac_part
+              decimal =
+                if frac_part == "" do
+                  Decimal.new(1, String.to_integer(int_part), 0)
+                else
+                  Decimal.new(1, String.to_integer(int_part <> frac_part), -byte_size(frac_part))
+                end
 
-              {:ok, normalized}
+              {:ok, decimal}
             else
               {:error, "decimal must contain only digits and a single ',', got #{inspect(value)}"}
             end
