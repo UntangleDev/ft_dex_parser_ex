@@ -51,8 +51,11 @@ Currently implements:
 - `line_endings: :crlf | :any` — defaults to `:crlf` (strict per Section 3.4.1.3). Pass `:any` to accept `\n` line endings and an optional trailing newline.
 - `unknown_messages: :raw | :error` — defaults to `:raw`, returning `%FtDexParser.RawSubMessage{}` for unimplemented message types.
 
-## Running Tests
+## Running Tests & Fuzzing
 
 ```sh
 mix test
+
+# Run deeper property-based / mutation fuzzing
+FUZZ_RUNS=5000 mix test --only fuzz
 ```

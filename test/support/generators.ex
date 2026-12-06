@@ -1,0 +1,1296 @@
+defmodule FtDexParser.Test.Generators do
+  @moduledoc false
+
+  import StreamData
+
+  alias FtDexParser.{CrestHeader, Header, Money, Trailer, Types}
+
+  alias FtDexParser.Messages.{
+    CT0018,
+    LCRP,
+    LPPP,
+    LRAP,
+    LRRA,
+    LRRQ,
+    LSDP,
+    LSRP,
+    LSTP,
+    LSWP,
+    OAKP,
+    OFIQ,
+    OFNP,
+    OFTP,
+    OFTQ,
+    ONKP
+  }
+
+  alias FtDexParser.Messages.CT0018.{Certificate, Investor}
+
+  @upper Enum.to_list(?A..?Z)
+  @digits Enum.to_list(?0..?9)
+  @upper_alnum @upper ++ @digits
+  @crest_x Enum.filter(0x20..0x7E, &(&1 not in [?", ?|]))
+  @crest_upper_x Enum.filter(@crest_x, &(&1 not in ?a..?z))
+  @crest_y Enum.filter(0x20..0x7E, &(&1 not in [?", ?[, ?], ?^, ?`, ?|, ?}, ?~]))
+  @crest_upper_y Enum.filter(@crest_y, &(&1 not in ?a..?z))
+  @swift_upper @upper_alnum ++ [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
+
+  @known_tags [
+    ":79:/HSMT/",
+    ":79:/HVRN/",
+    ":79:/HMDE/",
+    ":79:/HSEQ/",
+    ":79:/HRSQ/",
+    ":79:/HRSC/",
+    ":79:/HFPI/",
+    ":79:/HDPI/",
+    ":79:/UFTQ/",
+    ":79:/IUSE/",
+    ":79:/UOPR/",
+    ":79:/NFTC/",
+    ":79:/NFTS/",
+    ":79:/NFTI/",
+    ":79:/NFTU/",
+    ":79:/SINP/",
+    ":79:/SPRC/",
+    ":79:/NEVT/",
+    ":79:/UPAR/",
+    ":79:/ITAG/",
+    ":79:/ITXN/",
+    ":79:/NRRD/",
+    ":79:/ERUR/",
+    ":79:/SRUR/",
+    ":79:/ICPS/",
+    ":79:/UCRA/",
+    ":79:/CNDC/",
+    ":79:/IDPS/",
+    ":79:/UDRA/",
+    ":79:/CNDD/",
+    ":79:/IBRK/",
+    ":79:/SCIR/",
+    ":79:/UDES/",
+    ":79:/STAK/",
+    ":79:/EREG/",
+    ":79:/TREG/",
+    ":79:/SRES/",
+    ":79:/CRRS/",
+    ":79:/SVAL/",
+    ":79:/CBDR/",
+    ":79:/CTXT/",
+    ":79:/ECET/",
+    ":79:/UCTR/",
+    ":79:/CBDS/",
+    ":79:/NRUR/",
+    ":79:/CCLN/",
+    ":79:/FDMT/",
+    ":79:/VG1U/",
+    ":79:/VG2U/",
+    ":79:/UCPR/",
+    ":79:/UDPR/",
+    ":79:/VCSQ/",
+    ":79:/CIVT/",
+    ":79:/MINV/",
+    ":79:/ALN1/",
+    ":79:/ALN2/",
+    ":79:/ALN3/",
+    ":79:/ALN4/",
+    ":79:/ALN5/",
+    ":79:/APCD/",
+    ":79:/ACTY/",
+    ":18A:",
+    ":20:",
+    ":32B:",
+    ":35A:",
+    ":35B:",
+    ":35E:",
+    ":35F:"
+  ]
+
+  @sub_types [
+    "ZHDR",
+    "ZTLR",
+    "LRRA",
+    "LRRQ",
+    "LSDP",
+    "LSWP",
+    "LPPP",
+    "LCRP",
+    "LRAP",
+    "LSTP",
+    "LSRP",
+    "OFTQ",
+    "OFTP",
+    "OFNP",
+    "OFIQ",
+    "OAKP",
+    "ONKP",
+    "ATXP",
+    "ADVN"
+  ]
+
+  # --- Primitive component generators ---
+
+  def mode_gen, do: member_of(Map.keys(Types.modes()))
+  def crrs_gen, do: member_of(Map.keys(CT0018.registration_request_statuses()))
+  def cbdr_gen, do: member_of(Map.keys(CT0018.bad_delivery_reasons()))
+  def cbds_gen, do: member_of(Map.keys(CT0018.bad_delivery_statuses()))
+  def ccln_gen, do: member_of(Map.keys(CT0018.counter_locations()))
+  def civt_gen, do: member_of(Map.keys(CT0018.investor_types()))
+  def ctxt_gen, do: member_of(Map.keys(CT0018.transaction_types()))
+
+  def fixed_a(len), do: ascii_string(@upper, len, len)
+  def max_an(max), do: ascii_string(@upper_alnum, 1, max)
+
+  def max_n(max) do
+    bind(integer(1..max), fn len ->
+      map(ascii_string(@digits, len, len), fn s -> {s, String.to_integer(s)} end)
+    end)
+  end
+
+  def max_s(max) do
+    frequency([
+      {4, ascii_string(@upper_alnum, 1, max)},
+      {1, map(integer(1..max), &String.duplicate(" ", &1))}
+    ])
+  end
+
+  def nullable_s(max) do
+    frequency([
+      {3, map(max_s(max), &{&1, &1})},
+      {1, constant({"", nil})}
+    ])
+  end
+
+  def max_x(max) do
+    filter(ascii_string(@crest_x, 1, max), &(String.trim(&1) != ""))
+  end
+
+  def max_upper_x(max) do
+    filter(ascii_string(@crest_upper_x, 1, max), &(String.trim(&1) != ""))
+  end
+
+  def max_y(max), do: ascii_string(@crest_y, 1, max)
+  def max_upper_y(max), do: ascii_string(@crest_upper_y, 1, max)
+
+  def max_q(max) do
+    filter(ascii_string(@swift_upper, 1, max), fn s ->
+      not String.starts_with?(s, "/") and
+        not String.ends_with?(s, "/") and
+        :binary.match(s, "//") == :nomatch
+    end)
+  end
+
+  def decimal_gen(max \\ 15) do
+    bind(integer(1..(max - 1)), fn int_len ->
+      max_frac = max - 1 - int_len
+
+      bind(integer(0..max_frac), fn frac_len ->
+        tuple(
+          {ascii_string(@digits, int_len, int_len), ascii_string(@digits, frac_len, frac_len)}
+        )
+        |> map(fn {int_part, frac_part} ->
+          wire = int_part <> "," <> frac_part
+
+          dec =
+            if frac_part == "" do
+              Decimal.new(1, String.to_integer(int_part), 0)
+            else
+              Decimal.new(1, String.to_integer(int_part <> frac_part), -byte_size(frac_part))
+            end
+
+          {wire, dec, byte_size(frac_part)}
+        end)
+      end)
+    end)
+  end
+
+  def money_gen do
+    map(tuple({fixed_a(3), decimal_gen(15)}), fn {ccy, {amt_wire, dec, _}} ->
+      {ccy <> amt_wire, %Money{currency: ccy, amount: dec}}
+    end)
+  end
+
+  def isin_gen do
+    map(ascii_string(@upper_alnum, 12, 12), fn code -> {"ISIN " <> code, code} end)
+  end
+
+  def bic_gen do
+    bind(boolean(), fn has_branch? ->
+      branch_gen = if has_branch?, do: ascii_string(@upper_alnum, 3, 3), else: constant("")
+
+      map(
+        tuple({fixed_a(4), fixed_a(2), ascii_string(@upper_alnum, 2, 2), branch_gen}),
+        fn {b, c, l, br} -> b <> c <> l <> br end
+      )
+    end)
+  end
+
+  def date_gen do
+    bind(integer(1990..2099), fn y ->
+      bind(integer(1..12), fn m ->
+        max_d = Date.days_in_month(Date.new!(y, m, 1))
+
+        map(integer(1..max_d), fn d ->
+          wire = pad(y, 4) <> pad(m, 2) <> pad(d, 2)
+          {wire, Date.new!(y, m, d)}
+        end)
+      end)
+    end)
+  end
+
+  def time_gen do
+    map(tuple({integer(0..23), integer(0..59), integer(0..59)}), fn {h, m, s} ->
+      {pad(h, 2) <> pad(m, 2) <> pad(s, 2), Time.new!(h, m, s)}
+    end)
+  end
+
+  def timestamp_gen do
+    map(tuple({date_gen(), time_gen(), integer(0..999_999)}), fn {{dw, d}, {tw, t}, us} ->
+      wire = dw <> tw <> pad(us, 6)
+      ndt = NaiveDateTime.new!(d, %{t | microsecond: {us, 6}})
+      {wire, ndt}
+    end)
+  end
+
+  def flag_gen do
+    member_of([{"Y", true}, {"N", false}])
+  end
+
+  def seq_num_gen do
+    map(integer(1..9_999_999), fn n -> {pad(n, 7), n} end)
+  end
+
+  # --- Header / Trailer / Message generators (returning {lines, expected_struct}) ---
+
+  def header_gen(response?) do
+    split_gen =
+      if response? do
+        map(tuple({integer(1..999), boolean()}), fn {n, more?} -> {n, more?} end)
+      else
+        constant(nil)
+      end
+
+    map(
+      tuple({integer(0..999), mode_gen(), split_gen, seq_num_gen(), bic_gen(), max_upper_x(8)}),
+      fn {ver, mode, split, {uftq_w, uftq}, bic, opr} ->
+        {split_lines, split_num, more?} =
+          case split do
+            nil -> {[], nil, nil}
+            {n, flag} -> {[":79:/HRSC/#{pad(n, 3)}#{if flag, do: "1", else: "0"}"], n, flag}
+          end
+
+        lines =
+          [
+            ":79:/HSMT/ZHDR",
+            ":79:/HVRN/#{pad(ver, 3)}",
+            ":79:/HMDE/#{mode}",
+            ":79:/HSEQ/00000001"
+          ] ++
+            split_lines ++
+            [
+              ":79:/UFTQ/#{uftq_w}",
+              ":79:/IUSE/#{bic}",
+              ":79:/UOPR/#{opr}"
+            ]
+
+        expected = %Header{
+          sub_message_type: "ZHDR",
+          version: ver,
+          mode: mode,
+          item_number: 1,
+          response_split_number: split_num,
+          more_response_files: more?,
+          sequence_number: uftq,
+          user_id: bic,
+          operator_reference: opr
+        }
+
+        {lines, expected}
+      end
+    )
+  end
+
+  def trailer_gen(item_number) do
+    map(tuple({integer(0..999), mode_gen()}), fn {ver, mode} ->
+      lines = [
+        ":79:/HSMT/ZTLR",
+        ":79:/HVRN/#{pad(ver, 3)}",
+        ":79:/HMDE/#{mode}",
+        ":79:/HSEQ/#{pad(item_number, 8)}",
+        ":79:/NFTC/#{pad(item_number, 8)}"
+      ]
+
+      expected = %Trailer{
+        sub_message_type: "ZTLR",
+        version: ver,
+        mode: mode,
+        item_number: item_number,
+        item_count: item_number
+      }
+
+      {lines, expected}
+    end)
+  end
+
+  def request_message_gen(item_number) do
+    one_of([
+      lrra_gen(item_number),
+      lrrq_gen(item_number),
+      oftq_gen(item_number),
+      ofiq_gen(item_number)
+    ])
+  end
+
+  def response_message_gen(item_number) do
+    one_of([
+      lppp_gen(item_number),
+      lsdp_gen(item_number),
+      lswp_gen(item_number),
+      lcrp_gen(item_number),
+      lrap_gen(item_number),
+      lstp_gen(item_number),
+      lsrp_gen(item_number),
+      oftp_gen(item_number),
+      ofnp_gen(item_number),
+      oakp_gen(item_number),
+      onkp_gen(item_number)
+    ])
+  end
+
+  def any_message_gen(item_number \\ 2) do
+    one_of([request_message_gen(item_number), response_message_gen(item_number)])
+  end
+
+  def valid_file_gen do
+    bind(boolean(), fn response? ->
+      bind(integer(1..6), fn count ->
+        msg_gens =
+          for idx <- 2..(count + 1) do
+            if response?, do: response_message_gen(idx), else: request_message_gen(idx)
+          end
+
+        map(
+          tuple({header_gen(response?), fixed_list(msg_gens), trailer_gen(count + 2)}),
+          fn {{h_lines, h_exp}, msgs, {t_lines, t_exp}} ->
+            m_lines = Enum.flat_map(msgs, &elem(&1, 0))
+            m_exps = Enum.map(msgs, &elem(&1, 1))
+            raw = Enum.join(h_lines ++ m_lines ++ t_lines, "\r\n") <> "\r\n"
+
+            {raw, %FtDexParser.File{header: h_exp, messages: m_exps, trailer: t_exp}}
+          end
+        )
+      end)
+    end)
+  end
+
+  # --- Individual message generators ---
+
+  defp crest_header_gen(type, versions, direction, participant_mode, item_number) do
+    rsq_gen = if direction == :response, do: integer(0..99_999_999), else: constant(nil)
+
+    part_gen =
+      case participant_mode do
+        :required -> tuple({max_an(5), max_an(5)})
+        :forbidden -> constant(nil)
+        :optional -> one_of([constant(nil), tuple({max_an(5), max_an(5)})])
+      end
+
+    map(tuple({member_of(versions), mode_gen(), rsq_gen, part_gen}), fn {ver, mode, rsq, part} ->
+      {fpi, dpi, part_lines} =
+        case part do
+          nil -> {nil, nil, []}
+          {f, d} -> {f, d, [":79:/HFPI/#{f}", ":79:/HDPI/#{d}"]}
+        end
+
+      rsq_lines = if is_nil(rsq), do: [], else: [":79:/HRSQ/#{pad(rsq, 8)}"]
+
+      lines =
+        [
+          ":79:/HSMT/#{type}",
+          ":79:/HVRN/#{pad(ver, 3)}",
+          ":79:/HMDE/#{mode}",
+          ":79:/HSEQ/#{pad(item_number, 8)}"
+        ] ++ rsq_lines ++ part_lines
+
+      header = %CrestHeader{
+        sub_message_type: type,
+        version: ver,
+        mode: mode,
+        item_number: item_number,
+        item_response_number: rsq,
+        function_participant_id: fpi,
+        data_participant_id: dpi
+      }
+
+      {lines, header}
+    end)
+  end
+
+  defp lrra_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("LRRA", [1], :request, :required, item_number),
+        max_an(16),
+        isin_gen(),
+        max_n(4),
+        opt(date_gen()),
+        opt(time_gen()),
+        opt(cbdr_gen())
+      }),
+      fn {{h_lines, hdr}, itxn, {isin_w, isin}, {nrrd_w, nrrd}, ereg, treg, cbdr} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+            {:req, ":35B:", :isin, isin_w, isin},
+            {:req, ":79:/NRRD/", :registration_request_drop_number, nrrd_w, nrrd},
+            {:opt_pair, ":79:/EREG/", :registered_date, ereg},
+            {:opt_pair, ":79:/TREG/", :registered_time, treg},
+            {:opt, ":79:/CBDR/", :bad_delivery_reason, cbdr}
+          ])
+
+        {h_lines ++ b_lines, struct!(LRRA, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp lrrq_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("LRRQ", [1, 2], :request, :required, item_number),
+        opt(date_gen()),
+        crrs_gen()
+      }),
+      fn {{h_lines, hdr}, erur, crrs} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:opt_pair, ":79:/ERUR/", :rur_available_date, erur},
+            {:req, ":79:/CRRS/", :registration_request_status, crrs, crrs}
+          ])
+
+        {h_lines ++ b_lines, struct!(LRRQ, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp lppp_gen(item_number) do
+    bind(crest_header_gen("LPPP", [1, 2], :response, :required, item_number), fn {h_lines, hdr} ->
+      v2? = hdr.version == 2
+
+      fixed_list([
+        max_an(16),
+        isin_gen(),
+        max_n(4),
+        timestamp_gen(),
+        max_an(5),
+        nullable_s(8),
+        opt(fixed_a(2)),
+        max_an(5),
+        nullable_s(8),
+        opt(fixed_a(2)),
+        decimal_gen(15),
+        opt(money_gen()),
+        opt(max_an(5)),
+        opt(timestamp_gen()),
+        if(v2?, do: opt(max_q(16)), else: constant(nil)),
+        timestamp_gen(),
+        opt(date_gen()),
+        opt(time_gen()),
+        opt(timestamp_gen()),
+        crrs_gen(),
+        timestamp_gen(),
+        opt(cbdr_gen()),
+        ctxt_gen(),
+        opt(cbds_gen()),
+        if(v2?, do: opt(decimal_gen(15)), else: constant(nil)),
+        if(v2?, do: opt(decimal_gen(15)), else: constant(nil)),
+        if(v2?, do: opt(max_q(16)), else: constant(nil)),
+        if(v2?, do: opt(max_q(16)), else: constant(nil))
+      ])
+      |> map(fn [
+                  itxn,
+                  {isin_w, isin},
+                  {nrrd_w, nrrd},
+                  {srur_w, srur},
+                  icps,
+                  {ucra_w, ucra},
+                  cndc,
+                  idps,
+                  {udra_w, udra},
+                  cndd,
+                  {qty_w, qty, _},
+                  cons,
+                  ibrk,
+                  scir,
+                  tx_ref,
+                  {stak_w, stak},
+                  ereg,
+                  treg,
+                  sres,
+                  crrs,
+                  {sval_w, sval},
+                  cbdr,
+                  ctxt,
+                  cbds,
+                  vg1u,
+                  vg2u,
+                  ucpr,
+                  udpr
+                ] ->
+        {b_lines, attrs} =
+          build_fields([
+            {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+            {:req, ":35B:", :isin, isin_w, isin},
+            {:req, ":79:/NRRD/", :registration_request_drop_number, nrrd_w, nrrd},
+            {:req, ":79:/SRUR/", :rur_available_timestamp, srur_w, srur},
+            {:req, ":79:/ICPS/", :credit_party_stock_id, icps, icps},
+            {:req, ":79:/UCRA/", :credit_account_id, ucra_w, ucra},
+            {:opt, ":79:/CNDC/", :credit_nationality_declaration, cndc},
+            {:req, ":79:/IDPS/", :debit_party_stock_id, idps, idps},
+            {:req, ":79:/UDRA/", :debit_account_id, udra_w, udra},
+            {:opt, ":79:/CNDD/", :debit_nationality_declaration, cndd},
+            {:req, ":35A:", :quantity, qty_w, qty},
+            {:opt_pair, ":32B:", :consideration, cons},
+            {:opt, ":79:/IBRK/", :broker_id, ibrk},
+            {:opt_pair, ":79:/SCIR/", :settled_by_circles_timestamp, scir},
+            {:opt, ":20:", :transaction_reference, tx_ref},
+            {:req, ":79:/STAK/", :taken_timestamp, stak_w, stak},
+            {:opt_pair, ":79:/EREG/", :registered_date, ereg},
+            {:opt_pair, ":79:/TREG/", :registered_time, treg},
+            {:opt_pair, ":79:/SRES/", :responded_timestamp, sres},
+            {:req, ":79:/CRRS/", :registration_request_status, crrs, crrs},
+            {:req, ":79:/SVAL/", :value_timestamp, sval_w, sval},
+            {:opt, ":79:/CBDR/", :bad_delivery_reason, cbdr},
+            {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+            {:opt, ":79:/CBDS/", :bad_delivery_status, cbds},
+            {:opt_dec, ":79:/VG1U/", :group_1_units, vg1u},
+            {:opt_dec, ":79:/VG2U/", :group_2_units, vg2u},
+            {:opt, ":79:/UCPR/", :credit_party_transaction_reference, ucpr},
+            {:opt, ":79:/UDPR/", :debit_party_transaction_reference, udpr}
+          ])
+
+        {h_lines ++ b_lines, struct!(LPPP, Map.put(attrs, :header, hdr))}
+      end)
+    end)
+  end
+
+  defp lsdp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("LSDP", [1], :response, :required, item_number),
+      max_an(16),
+      isin_gen(),
+      max_n(4),
+      timestamp_gen(),
+      max_an(5),
+      nullable_s(8),
+      opt(fixed_a(2)),
+      opt(fixed_a(2)),
+      decimal_gen(15),
+      opt(max_an(5)),
+      max_s(8),
+      max_q(16),
+      timestamp_gen(),
+      opt(date_gen()),
+      opt(time_gen()),
+      opt(timestamp_gen()),
+      crrs_gen(),
+      opt(timestamp_gen()),
+      opt(cbdr_gen()),
+      opt(date_gen()),
+      opt(max_x(20)),
+      opt(cbds_gen()),
+      ccln_gen(),
+      flag_gen(),
+      list_of(certificate_gen(), min_length: 0, max_length: 5),
+      list_of(decimal_gen(15), min_length: 0, max_length: 5),
+      list_of(investor_gen(), min_length: 1, max_length: 4)
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                {isin_w, isin},
+                {nrrd_w, nrrd},
+                {srur_w, srur},
+                icps,
+                {ucra_w, ucra},
+                cndc,
+                cndd,
+                {qty_w, qty, _},
+                ibrk,
+                udes,
+                tx_ref,
+                {stak_w, stak},
+                ereg,
+                treg,
+                sres,
+                crrs,
+                sval,
+                cbdr,
+                ecet,
+                uctr,
+                cbds,
+                ccln,
+                {fdmt_w, fdmt},
+                certs,
+                shapes,
+                investors
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:req, ":35B:", :isin, isin_w, isin},
+          {:req, ":79:/NRRD/", :registration_request_drop_number, nrrd_w, nrrd},
+          {:req, ":79:/SRUR/", :rur_available_timestamp, srur_w, srur},
+          {:req, ":79:/ICPS/", :credit_party_stock_id, icps, icps},
+          {:req, ":79:/UCRA/", :credit_account_id, ucra_w, ucra},
+          {:opt, ":79:/CNDC/", :credit_nationality_declaration, cndc},
+          {:opt, ":79:/CNDD/", :debit_nationality_declaration, cndd},
+          {:req, ":35A:", :quantity, qty_w, qty},
+          {:opt, ":79:/IBRK/", :broker_id, ibrk},
+          {:req, ":79:/UDES/", :designation, udes, udes},
+          {:req, ":20:", :transaction_reference, tx_ref, tx_ref},
+          {:req, ":79:/STAK/", :taken_timestamp, stak_w, stak},
+          {:opt_pair, ":79:/EREG/", :registered_date, ereg},
+          {:opt_pair, ":79:/TREG/", :registered_time, treg},
+          {:opt_pair, ":79:/SRES/", :responded_timestamp, sres},
+          {:req, ":79:/CRRS/", :registration_request_status, crrs, crrs},
+          {:opt_pair, ":79:/SVAL/", :value_timestamp, sval},
+          {:opt, ":79:/CBDR/", :bad_delivery_reason, cbdr},
+          {:opt_pair, ":79:/ECET/", :certification_date, ecet},
+          {:opt, ":79:/UCTR/", :certification_reference, uctr},
+          {:opt, ":79:/CBDS/", :bad_delivery_status, cbds},
+          {:req, ":79:/CCLN/", :counter_location, ccln, ccln},
+          {:req, ":79:/FDMT/", :dematerialisation_only, fdmt_w, fdmt}
+        ])
+
+      cert_lines = Enum.flat_map(certs, &elem(&1, 0)) ++ [":18A:#{length(certs)}"]
+
+      shape_lines =
+        Enum.map(shapes, fn {w, _, _} -> ":79:/VCSQ/#{w}" end) ++ [":18A:#{length(shapes)}"]
+
+      inv_lines = Enum.flat_map(investors, &elem(&1, 0)) ++ [":18A:#{length(investors)}"]
+
+      full_attrs =
+        attrs
+        |> Map.put(:header, hdr)
+        |> Map.put(:stock_deposit_certificates, Enum.map(certs, &elem(&1, 1)))
+        |> Map.put(:certificate_shapes, Enum.map(shapes, &elem(&1, 1)))
+        |> Map.put(:investor_details, Enum.map(investors, &elem(&1, 1)))
+
+      {h_lines ++ b_lines ++ cert_lines ++ shape_lines ++ inv_lines, struct!(LSDP, full_attrs)}
+    end)
+  end
+
+  defp lswp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("LSWP", [1], :response, :required, item_number),
+      max_an(16),
+      isin_gen(),
+      max_n(4),
+      timestamp_gen(),
+      opt(fixed_a(2)),
+      max_an(5),
+      nullable_s(8),
+      opt(fixed_a(2)),
+      decimal_gen(15),
+      opt(max_an(5)),
+      opt(timestamp_gen()),
+      max_s(8),
+      timestamp_gen(),
+      opt(date_gen()),
+      opt(time_gen()),
+      opt(timestamp_gen()),
+      crrs_gen(),
+      timestamp_gen(),
+      opt(cbdr_gen()),
+      opt(cbds_gen()),
+      ccln_gen(),
+      list_of(decimal_gen(15), min_length: 0, max_length: 5),
+      list_of(investor_gen(), min_length: 1, max_length: 4)
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                {isin_w, isin},
+                {nrrd_w, nrrd},
+                {srur_w, srur},
+                cndc,
+                idps,
+                {udra_w, udra},
+                cndd,
+                {qty_w, qty, _},
+                ibrk,
+                scir,
+                udes,
+                {stak_w, stak},
+                ereg,
+                treg,
+                sres,
+                crrs,
+                {sval_w, sval},
+                cbdr,
+                cbds,
+                ccln,
+                shapes,
+                investors
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:req, ":35B:", :isin, isin_w, isin},
+          {:req, ":79:/NRRD/", :registration_request_drop_number, nrrd_w, nrrd},
+          {:req, ":79:/SRUR/", :rur_available_timestamp, srur_w, srur},
+          {:opt, ":79:/CNDC/", :credit_nationality_declaration, cndc},
+          {:req, ":79:/IDPS/", :debit_party_stock_id, idps, idps},
+          {:req, ":79:/UDRA/", :debit_account_id, udra_w, udra},
+          {:opt, ":79:/CNDD/", :debit_nationality_declaration, cndd},
+          {:req, ":35A:", :quantity, qty_w, qty},
+          {:opt, ":79:/IBRK/", :broker_id, ibrk},
+          {:opt_pair, ":79:/SCIR/", :settled_by_circles_timestamp, scir},
+          {:req, ":79:/UDES/", :designation, udes, udes},
+          {:req, ":79:/STAK/", :taken_timestamp, stak_w, stak},
+          {:opt_pair, ":79:/EREG/", :registered_date, ereg},
+          {:opt_pair, ":79:/TREG/", :registered_time, treg},
+          {:opt_pair, ":79:/SRES/", :responded_timestamp, sres},
+          {:req, ":79:/CRRS/", :registration_request_status, crrs, crrs},
+          {:req, ":79:/SVAL/", :value_timestamp, sval_w, sval},
+          {:opt, ":79:/CBDR/", :bad_delivery_reason, cbdr},
+          {:opt, ":79:/CBDS/", :bad_delivery_status, cbds},
+          {:req, ":79:/CCLN/", :counter_location, ccln, ccln}
+        ])
+
+      shape_lines =
+        Enum.map(shapes, fn {w, _, _} -> ":79:/VCSQ/#{w}" end) ++ [":18A:#{length(shapes)}"]
+
+      inv_lines = Enum.flat_map(investors, &elem(&1, 0)) ++ [":18A:#{length(investors)}"]
+
+      full_attrs =
+        attrs
+        |> Map.put(:header, hdr)
+        |> Map.put(:certificate_shapes, Enum.map(shapes, &elem(&1, 1)))
+        |> Map.put(:investor_details, Enum.map(investors, &elem(&1, 1)))
+
+      {h_lines ++ b_lines ++ shape_lines ++ inv_lines, struct!(LSWP, full_attrs)}
+    end)
+  end
+
+  defp lcrp_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("LCRP", [1], :response, :required, item_number),
+        isin_gen(),
+        timestamp_gen(),
+        max_n(8)
+      }),
+      fn {{h_lines, hdr}, {isin_w, isin}, {scir_w, scir}, {nrur_w, nrur}} ->
+        lines =
+          h_lines ++ [":35B:#{isin_w}", ":79:/SCIR/#{scir_w}", ":79:/NRUR/#{nrur_w}"]
+
+        exp = %LCRP{
+          header: hdr,
+          isin: isin,
+          settled_by_circles_timestamp: scir,
+          number_of_rurs: nrur
+        }
+
+        {lines, exp}
+      end
+    )
+  end
+
+  defp lrap_gen(item_number) do
+    fixed_list([
+      crest_header_gen("LRAP", [1], :response, :required, item_number),
+      max_an(16),
+      isin_gen(),
+      max_n(4),
+      timestamp_gen(),
+      opt(max_an(5)),
+      opt(nullable_s(8)),
+      opt(fixed_a(2)),
+      opt(max_an(5)),
+      opt(nullable_s(8)),
+      opt(fixed_a(2)),
+      decimal_gen(15),
+      opt(timestamp_gen()),
+      opt(max_q(16)),
+      timestamp_gen(),
+      opt(timestamp_gen()),
+      crrs_gen(),
+      timestamp_gen(),
+      ctxt_gen()
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                {isin_w, isin},
+                {nrrd_w, nrrd},
+                {srur_w, srur},
+                icps,
+                ucra,
+                cndc,
+                idps,
+                udra,
+                cndd,
+                {qty_w, qty, _},
+                scir,
+                tx_ref,
+                {stak_w, stak},
+                sres,
+                crrs,
+                {sval_w, sval},
+                ctxt
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:req, ":35B:", :isin, isin_w, isin},
+          {:req, ":79:/NRRD/", :registration_request_drop_number, nrrd_w, nrrd},
+          {:req, ":79:/SRUR/", :rur_available_timestamp, srur_w, srur},
+          {:opt, ":79:/ICPS/", :credit_party_stock_id, icps},
+          {:opt_pair, ":79:/UCRA/", :credit_account_id, ucra},
+          {:opt, ":79:/CNDC/", :credit_nationality_declaration, cndc},
+          {:opt, ":79:/IDPS/", :debit_party_stock_id, idps},
+          {:opt_pair, ":79:/UDRA/", :debit_account_id, udra},
+          {:opt, ":79:/CNDD/", :debit_nationality_declaration, cndd},
+          {:req, ":35A:", :quantity, qty_w, qty},
+          {:opt_pair, ":79:/SCIR/", :settled_by_circles_timestamp, scir},
+          {:opt, ":20:", :transaction_reference, tx_ref},
+          {:req, ":79:/STAK/", :taken_timestamp, stak_w, stak},
+          {:opt_pair, ":79:/SRES/", :responded_timestamp, sres},
+          {:req, ":79:/CRRS/", :registration_request_status, crrs, crrs},
+          {:req, ":79:/SVAL/", :value_timestamp, sval_w, sval},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt}
+        ])
+
+      {h_lines ++ b_lines, struct!(LRAP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp lstp_gen(item_number) do
+    side_gen =
+      one_of([
+        map(tuple({opt(max_an(5)), opt(nullable_s(8))}), fn {p, a} -> {p, a, nil, nil} end),
+        map(tuple({opt(max_an(5)), opt(nullable_s(8))}), fn {p, a} -> {nil, nil, p, a} end)
+      ])
+
+    fixed_list([
+      crest_header_gen("LSTP", [1], :response, :required, item_number),
+      max_an(16),
+      isin_gen(),
+      max_n(4),
+      timestamp_gen(),
+      side_gen,
+      decimal_gen(15),
+      opt(timestamp_gen()),
+      timestamp_gen(),
+      opt(date_gen()),
+      opt(time_gen()),
+      opt(timestamp_gen()),
+      crrs_gen(),
+      opt(timestamp_gen()),
+      opt(cbdr_gen()),
+      ctxt_gen(),
+      opt(cbds_gen())
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                {isin_w, isin},
+                {nrrd_w, nrrd},
+                {srur_w, srur},
+                {icps, ucra, idps, udra},
+                {qty_w, qty, _},
+                scir,
+                {stak_w, stak},
+                ereg,
+                treg,
+                sres,
+                crrs,
+                sval,
+                cbdr,
+                ctxt,
+                cbds
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:req, ":35B:", :isin, isin_w, isin},
+          {:req, ":79:/NRRD/", :registration_request_drop_number, nrrd_w, nrrd},
+          {:req, ":79:/SRUR/", :rur_available_timestamp, srur_w, srur},
+          {:opt, ":79:/ICPS/", :credit_party_stock_id, icps},
+          {:opt_pair, ":79:/UCRA/", :credit_account_id, ucra},
+          {:opt, ":79:/IDPS/", :debit_party_stock_id, idps},
+          {:opt_pair, ":79:/UDRA/", :debit_account_id, udra},
+          {:req, ":35A:", :quantity, qty_w, qty},
+          {:opt_pair, ":79:/SCIR/", :settled_by_circles_timestamp, scir},
+          {:req, ":79:/STAK/", :taken_timestamp, stak_w, stak},
+          {:opt_pair, ":79:/EREG/", :registered_date, ereg},
+          {:opt_pair, ":79:/TREG/", :registered_time, treg},
+          {:opt_pair, ":79:/SRES/", :responded_timestamp, sres},
+          {:req, ":79:/CRRS/", :registration_request_status, crrs, crrs},
+          {:opt_pair, ":79:/SVAL/", :value_timestamp, sval},
+          {:opt, ":79:/CBDR/", :bad_delivery_reason, cbdr},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+          {:opt, ":79:/CBDS/", :bad_delivery_status, cbds}
+        ])
+
+      {h_lines ++ b_lines, struct!(LSTP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp lsrp_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("LSRP", [1], :response, :required, item_number),
+        max_an(16),
+        opt(timestamp_gen()),
+        max_n(8)
+      }),
+      fn {{h_lines, hdr}, itxn, scir, {nrur_w, nrur}} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+            {:opt_pair, ":79:/SCIR/", :settled_by_circles_timestamp, scir},
+            {:req, ":79:/NRUR/", :number_of_rurs, nrur_w, nrur}
+          ])
+
+        {h_lines ++ b_lines, struct!(LSRP, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp oftq_gen(item_number) do
+    map(crest_header_gen("OFTQ", [1], :request, :forbidden, item_number), fn {h_lines, hdr} ->
+      {h_lines, %OFTQ{header: hdr}}
+    end)
+  end
+
+  defp ofiq_gen(item_number) do
+    map(
+      tuple({crest_header_gen("OFIQ", [1], :request, :forbidden, item_number), seq_num_gen()}),
+      fn {{h_lines, hdr}, {uftq_w, uftq}} ->
+        {h_lines ++ [":79:/UFTQ/#{uftq_w}"], %OFIQ{header: hdr, sequence_number: uftq}}
+      end
+    )
+  end
+
+  defp oftp_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("OFTP", [1], :response, :optional, item_number),
+        seq_num_gen(),
+        timestamp_gen(),
+        max_n(8),
+        max_n(8),
+        max_n(8)
+      }),
+      fn {{h_lines, hdr}, {uftq_w, uftq}, {sinp_w, sinp}, {s_w, s}, {i_w, i}, {u_w, u}} ->
+        lines =
+          h_lines ++
+            [
+              ":79:/UFTQ/#{uftq_w}",
+              ":79:/SINP/#{sinp_w}",
+              ":79:/NFTS/#{s_w}",
+              ":79:/NFTI/#{i_w}",
+              ":79:/NFTU/#{u_w}"
+            ]
+
+        exp = %OFTP{
+          header: hdr,
+          sequence_number: uftq,
+          input_timestamp: sinp,
+          successful_items: s,
+          invalid_items: i,
+          unsuccessful_items: u
+        }
+
+        {lines, exp}
+      end
+    )
+  end
+
+  defp ofnp_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("OFNP", [1], :response, :optional, item_number),
+        seq_num_gen(),
+        timestamp_gen(),
+        max_n(4),
+        opt(max_x(20))
+      }),
+      fn {{h_lines, hdr}, {uftq_w, uftq}, {sprc_w, sprc}, {nevt_w, nevt}, upar} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:req, ":79:/UFTQ/", :sequence_number, uftq_w, uftq},
+            {:req, ":79:/SPRC/", :processed_timestamp, sprc_w, sprc},
+            {:req, ":79:/NEVT/", :event_number, nevt_w, nevt},
+            {:opt, ":79:/UPAR/", :user_parameter, upar}
+          ])
+
+        {h_lines ++ b_lines, struct!(OFNP, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp oakp_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("OAKP", [1], :response, :optional, item_number),
+        seq_num_gen(),
+        integer(0..99_999_999),
+        timestamp_gen()
+      }),
+      fn {{h_lines, hdr}, {uftq_w, uftq}, ack_item, {sprc_w, sprc}} ->
+        lines =
+          h_lines ++
+            [
+              ":79:/UFTQ/#{uftq_w}",
+              ":79:/HSEQ/#{pad(ack_item, 8)}",
+              ":79:/SPRC/#{sprc_w}"
+            ]
+
+        exp = %OAKP{
+          header: hdr,
+          sequence_number: uftq,
+          item_number: ack_item,
+          processed_timestamp: sprc
+        }
+
+        {lines, exp}
+      end
+    )
+  end
+
+  defp onkp_gen(item_number) do
+    rejected_type_gen =
+      frequency([
+        {3, member_of(@sub_types)},
+        {1, fixed_a(4)}
+      ])
+
+    fixed_list([
+      crest_header_gen("ONKP", [1], :response, :optional, item_number),
+      seq_num_gen(),
+      integer(0..99_999_999),
+      timestamp_gen(),
+      max_n(4),
+      opt(max_x(20)),
+      rejected_type_gen,
+      integer(0..999),
+      opt(max_upper_x(10)),
+      opt(max_n(2))
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                {uftq_w, uftq},
+                nak_item,
+                {sprc_w, sprc},
+                {nevt_w, nevt},
+                upar,
+                rej_type,
+                rej_ver,
+                itag,
+                blk_cnt
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/UFTQ/", :sequence_number, uftq_w, uftq},
+          {:req, ":79:/HSEQ/", :item_number, pad(nak_item, 8), nak_item},
+          {:req, ":79:/SPRC/", :processed_timestamp, sprc_w, sprc},
+          {:req, ":79:/NEVT/", :event_number, nevt_w, nevt},
+          {:opt, ":79:/UPAR/", :user_parameter, upar},
+          {:req, ":79:/HSMT/", :sub_message_type, rej_type, rej_type},
+          {:req, ":79:/HVRN/", :version, pad(rej_ver, 3), rej_ver},
+          {:opt, ":79:/ITAG/", :field_tag, itag},
+          {:opt_pair, ":18A:", :block_count, blk_cnt}
+        ])
+
+      {h_lines ++ b_lines, struct!(ONKP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp certificate_gen do
+    cert_gen = one_of([constant({"", nil}), map(max_x(12), &{&1, &1})])
+    folio_gen = one_of([constant({"", nil}), map(max_x(25), &{&1, &1})])
+
+    map(tuple({cert_gen, folio_gen}), fn {{cw, c}, {fw, f}} ->
+      {[":35E:#{cw}", ":35F:#{fw}"],
+       %Certificate{certificate_number: c, registrars_account_folio_number: f}}
+    end)
+  end
+
+  defp investor_gen do
+    fixed_list([
+      civt_gen(),
+      max_y(40),
+      max_y(35),
+      opt(max_y(35)),
+      opt(max_y(35)),
+      opt(max_y(35)),
+      opt(max_y(35)),
+      opt(max_upper_y(8)),
+      opt(fixed_a(2))
+    ])
+    |> map(fn [civt, minv, a1, a2, a3, a4, a5, apcd, acty] ->
+      {lines, attrs} =
+        build_fields([
+          {:req, ":79:/CIVT/", :investor_type, civt, civt},
+          {:req, ":79:/MINV/", :name_investor, minv, minv},
+          {:req, ":79:/ALN1/", :address_line_1, a1, a1},
+          {:opt, ":79:/ALN2/", :address_line_2, a2},
+          {:opt, ":79:/ALN3/", :address_line_3, a3},
+          {:opt, ":79:/ALN4/", :address_line_4, a4},
+          {:opt, ":79:/ALN5/", :address_line_5, a5},
+          {:opt, ":79:/APCD/", :post_code, apcd},
+          {:opt, ":79:/ACTY/", :country_of_addressee, acty}
+        ])
+
+      {lines, struct!(Investor, attrs)}
+    end)
+  end
+
+  # --- Adversarial / semi-valid fuzz generators ---
+
+  def adversarial_wire_gen do
+    line_gen =
+      frequency([
+        {5,
+         map(
+           tuple({member_of(@known_tags), adversarial_value_gen()}),
+           fn {tag, val} -> tag <> val end
+         )},
+        {2, map(member_of(@sub_types), &":79:/HSMT/#{&1}")},
+        {1, binary(max_length: 40)}
+      ])
+
+    sep_gen = member_of(["\r\n", "\n", "\r", "\r\n\r\n", ""])
+
+    map(tuple({list_of(line_gen, max_length: 40), sep_gen, sep_gen}), fn {lines, sep, tail} ->
+      Enum.join(lines, sep) <> tail
+    end)
+  end
+
+  defp adversarial_value_gen do
+    one_of([
+      constant(""),
+      constant("001"),
+      constant("002"),
+      constant("00000001"),
+      constant("00000002"),
+      constant("00000000"),
+      constant("L"),
+      constant("0"),
+      constant("1"),
+      constant("99"),
+      constant("ISIN GB0010020041"),
+      constant("26000,"),
+      constant("GBP55000,00"),
+      constant("20250917090000123456"),
+      constant("        "),
+      member_of(@sub_types),
+      string(:printable, max_length: 30),
+      binary(max_length: 30)
+    ])
+  end
+
+  def mutate_binary_gen(binary) when is_binary(binary) and byte_size(binary) > 0 do
+    size = byte_size(binary)
+
+    one_of([
+      # Flip one byte
+      map(tuple({integer(0..(size - 1)), integer(0..255)}), fn {pos, byte} ->
+        <<pre::binary-size(^pos), _orig, post::binary>> = binary
+        <<pre::binary, byte, post::binary>>
+      end),
+      # Truncate
+      map(integer(0..(size - 1)), fn len -> binary_part(binary, 0, len) end),
+      # Delete a slice
+      map(tuple({integer(0..(size - 1)), integer(1..min(size, 32))}), fn {pos, len} ->
+        actual_len = min(len, size - pos)
+        <<pre::binary-size(^pos), _drop::binary-size(^actual_len), post::binary>> = binary
+        pre <> post
+      end),
+      # Insert random bytes
+      map(tuple({integer(0..size), binary(min_length: 1, max_length: 24)}), fn {pos, ins} ->
+        <<pre::binary-size(^pos), post::binary>> = binary
+        pre <> ins <> post
+      end),
+      # Line-level mutation (drop, duplicate, swap, or inject control marker)
+      mutate_lines_gen(binary)
+    ])
+  end
+
+  defp mutate_lines_gen(binary) do
+    lines = binary |> String.trim_trailing("\r\n") |> :binary.split("\r\n", [:global])
+    count = length(lines)
+
+    one_of([
+      map(integer(0..(count - 1)), fn i ->
+        lines |> List.delete_at(i) |> join_crlf()
+      end),
+      map(integer(0..(count - 1)), fn i ->
+        lines |> List.insert_at(i, Enum.at(lines, i)) |> join_crlf()
+      end),
+      map(tuple({integer(0..(count - 1)), integer(0..(count - 1))}), fn {i, j} ->
+        li = Enum.at(lines, i)
+        lj = Enum.at(lines, j)
+
+        lines
+        |> List.replace_at(i, lj)
+        |> List.replace_at(j, li)
+        |> join_crlf()
+      end),
+      map(
+        tuple(
+          {integer(0..count),
+           member_of([":79:/HSMT/ONKP", ":79:/HSMT/ZTLR", ":18A:0", ":18A:99"])}
+        ),
+        fn {i, extra} ->
+          lines |> List.insert_at(i, extra) |> join_crlf()
+        end
+      )
+    ])
+  end
+
+  # --- Helpers ---
+
+  defp join_crlf([]), do: ""
+  defp join_crlf(lines), do: Enum.join(lines, "\r\n") <> "\r\n"
+
+  defp opt(gen), do: one_of([constant(nil), gen])
+
+  defp ascii_string(alphabet, min_len, max_len) do
+    map(
+      list_of(member_of(alphabet), min_length: min_len, max_length: max_len),
+      &IO.iodata_to_binary/1
+    )
+  end
+
+  defp pad(n, width), do: n |> Integer.to_string() |> String.pad_leading(width, "0")
+
+  defp build_fields(entries) do
+    Enum.reduce(entries, {[], %{}}, fn
+      {:req, prefix, attr, wire, val}, {lines, acc} ->
+        {[prefix <> wire | lines], Map.put(acc, attr, val)}
+
+      {:opt, _prefix, _attr, nil}, state ->
+        state
+
+      {:opt, prefix, attr, val}, {lines, acc} ->
+        {[prefix <> val | lines], Map.put(acc, attr, val)}
+
+      {:opt_pair, _prefix, _attr, nil}, state ->
+        state
+
+      {:opt_pair, prefix, attr, {wire, val}}, {lines, acc} ->
+        {[prefix <> wire | lines], Map.put(acc, attr, val)}
+
+      {:opt_dec, _prefix, _attr, nil}, state ->
+        state
+
+      {:opt_dec, prefix, attr, {wire, dec, _}}, {lines, acc} ->
+        {[prefix <> wire | lines], Map.put(acc, attr, dec)}
+    end)
+    |> then(fn {lines, acc} -> {Enum.reverse(lines), acc} end)
+  end
+end

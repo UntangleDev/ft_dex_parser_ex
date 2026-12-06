@@ -1,0 +1,161 @@
+defmodule FtDexParser.FuzzTest do
+  @moduledoc """
+  Property-based and mutation fuzzing tests for `FtDexParser`.
+
+  Override iteration counts with `FUZZ_RUNS`, e.g.:
+
+      FUZZ_RUNS=5000 mix test test/ft_dex_parser/fuzz_test.exs
+  """
+
+  use ExUnit.Case, async: true
+  use ExUnitProperties
+
+  alias FtDexParser.{Error, Field, File, Types}
+  alias FtDexParser.Messages.CT0018
+  alias FtDexParser.Test.Generators, as: Gen
+
+  @moduletag :fuzz
+  @runs String.to_integer(System.get_env("FUZZ_RUNS", "200"))
+
+  @all_type_specs [
+    {:fixed_n, 3},
+    {:fixed_n, 8},
+    {:max_n, 2},
+    {:max_n, 4},
+    {:max_n, 8},
+    {:fixed_a, 1},
+    {:fixed_a, 2},
+    {:fixed_a, 4},
+    {:max_a, 5},
+    {:fixed_an, 12},
+    {:max_an, 5},
+    {:max_an, 16},
+    {:max_s, 8},
+    {:max_x, 20},
+    {:max_X, 10},
+    {:max_y, 35},
+    {:max_Y, 8},
+    {:max_Q, 16},
+    {:decimal, 15},
+    :flag,
+    :date,
+    :time,
+    :timestamp,
+    :isin,
+    :bic,
+    :unsigned_amount,
+    :response_split,
+    :sequence_number,
+    {:enum, {:fixed_a, 1}, Types.modes()},
+    {:enum, {:fixed_a, 1}, CT0018.registration_request_statuses()},
+    {:enum, {:fixed_a, 3}, CT0018.transaction_types()}
+  ]
+
+  defp assert_valid_result({:ok, _}), do: :ok
+
+  defp assert_valid_result({:error, %Error{reason: reason, message: msg}})
+       when is_atom(reason) and is_binary(msg) and byte_size(msg) > 0,
+       do: :ok
+
+  defp assert_valid_result(other) do
+    flunk("expected {:ok, _} or {:error, %FtDexParser.Error{}}, got: #{inspect(other)}")
+  end
+
+  property "arbitrary raw binaries never crash parse/2, parse_sub_message/2, or Field.tokenize/2" do
+    check all(
+            raw <- binary(max_length: 512),
+            line_endings <- member_of([:crlf, :any]),
+            unknown <- member_of([:raw, :error]),
+            max_runs: @runs * 2
+          ) do
+      opts = [line_endings: line_endings, unknown_messages: unknown]
+      assert_valid_result(Field.tokenize(raw, line_endings: line_endings))
+      assert_valid_result(FtDexParser.parse(raw, opts))
+      assert_valid_result(FtDexParser.parse_sub_message(raw, opts))
+    end
+  end
+
+  property "adversarial tagged-line wire sequences never crash any parser entry point" do
+    check all(
+            raw <- Gen.adversarial_wire_gen(),
+            line_endings <- member_of([:crlf, :any]),
+            unknown <- member_of([:raw, :error]),
+            max_runs: @runs * 2
+          ) do
+      opts = [line_endings: line_endings, unknown_messages: unknown]
+      assert_valid_result(FtDexParser.parse(raw, opts))
+      assert_valid_result(FtDexParser.parse_sub_message(raw, opts))
+    end
+  end
+
+  property "arbitrary binaries never crash Types.parse/2 across all component specs" do
+    check all(
+            raw <- binary(max_length: 256),
+            spec <- member_of(@all_type_specs),
+            max_runs: @runs * 3
+          ) do
+      case Types.parse(raw, spec) do
+        {:ok, _} -> :ok
+        {:error, msg} when is_binary(msg) and byte_size(msg) > 0 -> :ok
+        other -> flunk("unexpected Types.parse/2 return for #{inspect(spec)}: #{inspect(other)}")
+      end
+    end
+  end
+
+  property "valid 15d decimals round-trip to Decimal preserving exact wire scale" do
+    check all({wire, expected, frac_len} <- Gen.decimal_gen(15), max_runs: @runs * 2) do
+      assert {:ok, %Decimal{} = parsed} = Types.parse(wire, {:decimal, 15})
+      assert parsed == expected
+      assert parsed.exp == -frac_len
+      assert parsed.sign == 1
+    end
+  end
+
+  property "every generated valid standalone message parses to its exact expected struct" do
+    check all({lines, expected} <- Gen.any_message_gen(2), max_runs: @runs * 2) do
+      raw_crlf = Enum.join(lines, "\r\n") <> "\r\n"
+      assert {:ok, ^expected} = FtDexParser.parse_sub_message(raw_crlf, unknown_messages: :error)
+
+      raw_lf = Enum.join(lines, "\n")
+
+      assert {:ok, ^expected} =
+               FtDexParser.parse_sub_message(raw_lf, line_endings: :any, unknown_messages: :error)
+    end
+  end
+
+  property "every generated valid complete file (request or response) parses identically under CRLF and LF" do
+    check all({raw_crlf, expected} <- Gen.valid_file_gen(), max_runs: @runs) do
+      assert {:ok, %File{} = parsed} = FtDexParser.parse(raw_crlf, unknown_messages: :error)
+      assert parsed == expected
+
+      raw_lf = String.replace(raw_crlf, "\r\n", "\n")
+
+      assert {:error, %Error{reason: :invalid_line_ending}} = FtDexParser.parse(raw_lf)
+
+      assert {:ok, ^expected} =
+               FtDexParser.parse(raw_lf, line_endings: :any, unknown_messages: :error)
+    end
+  end
+
+  property "mutating valid generated files never crashes and always returns a structured tuple" do
+    check all(
+            {raw, _expected} <- Gen.valid_file_gen(),
+            mutated <- Gen.mutate_binary_gen(raw),
+            line_endings <- member_of([:crlf, :any]),
+            max_runs: @runs * 2
+          ) do
+      assert_valid_result(FtDexParser.parse(mutated, line_endings: line_endings))
+    end
+  end
+
+  property "truncating any valid generated file is always rejected" do
+    check all(
+            {raw, _expected} <- Gen.valid_file_gen(),
+            cut <- integer(0..(byte_size(raw) - 1)),
+            max_runs: @runs
+          ) do
+      truncated = binary_part(raw, 0, cut)
+      assert {:error, %Error{}} = FtDexParser.parse(truncated)
+    end
+  end
+end
