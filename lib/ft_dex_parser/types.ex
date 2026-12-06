@@ -78,16 +78,22 @@ defmodule FtDexParser.Types do
   """
   @spec parse(binary(), spec()) :: {:ok, term()} | {:error, String.t()}
   def parse(value, {:fixed_n, len}) when is_binary(value) do
-    if byte_size(value) == len and all_digits?(value) do
-      {:ok, String.to_integer(value)}
+    if byte_size(value) == len do
+      case parse_uint(value, 0) do
+        {:ok, n} -> {:ok, n}
+        :error -> {:error, "expected fixed #{len}-digit number, got #{inspect(value)}"}
+      end
     else
       {:error, "expected fixed #{len}-digit number, got #{inspect(value)}"}
     end
   end
 
   def parse(value, {:max_n, max}) when is_binary(value) do
-    if byte_size(value) in 1..max and all_digits?(value) do
-      {:ok, String.to_integer(value)}
+    if byte_size(value) in 1..max do
+      case parse_uint(value, 0) do
+        {:ok, n} -> {:ok, n}
+        :error -> {:error, "expected 1..#{max} digit number, got #{inspect(value)}"}
+      end
     else
       {:error, "expected 1..#{max} digit number, got #{inspect(value)}"}
     end
@@ -222,47 +228,72 @@ defmodule FtDexParser.Types do
     {:error, "expected flag 'Y' or 'N', got #{inspect(value)}"}
   end
 
+  def parse(<<y1, y2, y3, y4, m1, m2, d1, d2>> = value, :date)
+      when is_digit(y1) and is_digit(y2) and is_digit(y3) and is_digit(y4) and
+             is_digit(m1) and is_digit(m2) and is_digit(d1) and is_digit(d2) do
+    y = (y1 - ?0) * 1000 + (y2 - ?0) * 100 + (y3 - ?0) * 10 + (y4 - ?0)
+    m = (m1 - ?0) * 10 + (m2 - ?0)
+    d = (d1 - ?0) * 10 + (d2 - ?0)
+
+    case Date.new(y, m, d) do
+      {:ok, date} -> {:ok, date}
+      {:error, _} -> {:error, "expected valid 8-digit CCYYMMDD date, got #{inspect(value)}"}
+    end
+  end
+
   def parse(value, :date) when is_binary(value) do
-    with <<y::binary-size(4), m::binary-size(2), d::binary-size(2)>> <- value,
-         true <- all_digits?(value),
-         {:ok, date} <-
-           Date.new(String.to_integer(y), String.to_integer(m), String.to_integer(d)) do
-      {:ok, date}
-    else
-      _ -> {:error, "expected valid 8-digit CCYYMMDD date, got #{inspect(value)}"}
+    {:error, "expected valid 8-digit CCYYMMDD date, got #{inspect(value)}"}
+  end
+
+  def parse(<<h1, h2, m1, m2, s1, s2>> = value, :time)
+      when is_digit(h1) and is_digit(h2) and is_digit(m1) and is_digit(m2) and
+             is_digit(s1) and is_digit(s2) do
+    h = (h1 - ?0) * 10 + (h2 - ?0)
+    m = (m1 - ?0) * 10 + (m2 - ?0)
+    s = (s1 - ?0) * 10 + (s2 - ?0)
+
+    case Time.new(h, m, s) do
+      {:ok, time} -> {:ok, time}
+      {:error, _} -> {:error, "expected valid 6-digit HHMMSS time, got #{inspect(value)}"}
     end
   end
 
   def parse(value, :time) when is_binary(value) do
-    with <<h::binary-size(2), m::binary-size(2), s::binary-size(2)>> <- value,
-         true <- all_digits?(value),
-         {:ok, time} <-
-           Time.new(String.to_integer(h), String.to_integer(m), String.to_integer(s)) do
-      {:ok, time}
-    else
-      _ -> {:error, "expected valid 6-digit HHMMSS time, got #{inspect(value)}"}
+    {:error, "expected valid 6-digit HHMMSS time, got #{inspect(value)}"}
+  end
+
+  def parse(
+        <<y1, y2, y3, y4, mo1, mo2, d1, d2, h1, h2, mi1, mi2, s1, s2, u1, u2, u3, u4, u5, u6>> =
+          value,
+        :timestamp
+      )
+      when is_digit(y1) and is_digit(y2) and is_digit(y3) and is_digit(y4) and
+             is_digit(mo1) and is_digit(mo2) and is_digit(d1) and is_digit(d2) and
+             is_digit(h1) and is_digit(h2) and is_digit(mi1) and is_digit(mi2) and
+             is_digit(s1) and is_digit(s2) and is_digit(u1) and is_digit(u2) and
+             is_digit(u3) and is_digit(u4) and is_digit(u5) and is_digit(u6) do
+    y = (y1 - ?0) * 1000 + (y2 - ?0) * 100 + (y3 - ?0) * 10 + (y4 - ?0)
+    mo = (mo1 - ?0) * 10 + (mo2 - ?0)
+    d = (d1 - ?0) * 10 + (d2 - ?0)
+    h = (h1 - ?0) * 10 + (h2 - ?0)
+    mi = (mi1 - ?0) * 10 + (mi2 - ?0)
+    s = (s1 - ?0) * 10 + (s2 - ?0)
+
+    us =
+      (u1 - ?0) * 100_000 + (u2 - ?0) * 10_000 + (u3 - ?0) * 1000 +
+        (u4 - ?0) * 100 + (u5 - ?0) * 10 + (u6 - ?0)
+
+    case NaiveDateTime.new(y, mo, d, h, mi, s, {us, 6}) do
+      {:ok, ndt} ->
+        {:ok, ndt}
+
+      {:error, _} ->
+        {:error, "expected valid 20-digit CCYYMMDDHHMMSSSSSSSS timestamp, got #{inspect(value)}"}
     end
   end
 
   def parse(value, :timestamp) when is_binary(value) do
-    with <<y::binary-size(4), mo::binary-size(2), d::binary-size(2), h::binary-size(2),
-           mi::binary-size(2), s::binary-size(2), us::binary-size(6)>> <- value,
-         true <- all_digits?(value),
-         {:ok, ndt} <-
-           NaiveDateTime.new(
-             String.to_integer(y),
-             String.to_integer(mo),
-             String.to_integer(d),
-             String.to_integer(h),
-             String.to_integer(mi),
-             String.to_integer(s),
-             {String.to_integer(us), 6}
-           ) do
-      {:ok, ndt}
-    else
-      _ ->
-        {:error, "expected valid 20-digit CCYYMMDDHHMMSSSSSSSS timestamp, got #{inspect(value)}"}
-    end
+    {:error, "expected valid 20-digit CCYYMMDDHHMMSSSSSSSS timestamp, got #{inspect(value)}"}
   end
 
   def parse(<<"ISIN ", isin::binary-size(12)>>, :isin) do
@@ -318,16 +349,21 @@ defmodule FtDexParser.Types do
     {:error, "expected Type 2 unsigned amount (3a15d), got #{inspect(value)}"}
   end
 
-  def parse(<<split::binary-size(3), code::binary-size(1)>>, :response_split) do
-    with true <- all_digits?(split),
-         n when n >= 1 <- String.to_integer(split),
-         {:ok, more?} <- parse_split_flag(code) do
-      {:ok, {n, more?}}
+  def parse(<<s1, s2, s3, code>>, :response_split)
+      when is_digit(s1) and is_digit(s2) and is_digit(s3) and code in [?0, ?1] do
+    n = (s1 - ?0) * 100 + (s2 - ?0) * 10 + (s3 - ?0)
+
+    if n >= 1 do
+      {:ok, {n, code == ?1}}
     else
-      _ ->
-        {:error,
-         "expected 3-digit split number (>= 001) followed by '0' or '1', got #{inspect(split <> code)}"}
+      {:error,
+       "expected 3-digit split number (>= 001) followed by '0' or '1', got #{inspect(<<s1, s2, s3, code>>)}"}
     end
+  end
+
+  def parse(<<_::binary-size(4)>> = value, :response_split) do
+    {:error,
+     "expected 3-digit split number (>= 001) followed by '0' or '1', got #{inspect(value)}"}
   end
 
   def parse(value, :response_split) when is_binary(value) do
@@ -357,42 +393,52 @@ defmodule FtDexParser.Types do
     end
   end
 
-  defp parse_split_flag("0"), do: {:ok, false}
-  defp parse_split_flag("1"), do: {:ok, true}
-  defp parse_split_flag(_), do: :error
-
   # Section 3.5.7: zd where max includes the mandatory decimal comma.
   defp parse_decimal(value, max) do
-    cond do
-      byte_size(value) < 2 or byte_size(value) > max ->
-        {:error, "expected decimal of length 2..#{max} including ',', got #{inspect(value)}"}
+    size = byte_size(value)
 
-      true ->
-        case :binary.split(value, ",", [:global]) do
-          [int_part, frac_part] when byte_size(int_part) >= 1 ->
-            if all_digits?(int_part) and all_digits?(frac_part) do
-              decimal =
-                if frac_part == "" do
-                  Decimal.new(1, String.to_integer(int_part), 0)
-                else
-                  Decimal.new(1, String.to_integer(int_part <> frac_part), -byte_size(frac_part))
-                end
+    if size < 2 or size > max do
+      {:error, "expected decimal of length 2..#{max} including ',', got #{inspect(value)}"}
+    else
+      case parse_dec_int(value, 0, false) do
+        {:ok, coef, frac_len} ->
+          {:ok, Decimal.new(1, coef, -frac_len)}
 
-              {:ok, decimal}
-            else
-              {:error, "decimal must contain only digits and a single ',', got #{inspect(value)}"}
-            end
+        :missing_comma ->
+          {:error,
+           "decimal must have at least one integer digit and a mandatory ',', got #{inspect(value)}"}
 
-          _ ->
-            {:error,
-             "decimal must have at least one integer digit and a mandatory ',', got #{inspect(value)}"}
-        end
+        :invalid_char ->
+          {:error, "decimal must contain only digits and a single ',', got #{inspect(value)}"}
+      end
     end
   end
 
-  defp all_digits?(<<>>), do: true
-  defp all_digits?(<<c, rest::binary>>) when is_digit(c), do: all_digits?(rest)
-  defp all_digits?(_), do: false
+  defp parse_dec_int(<<c, rest::binary>>, acc, _has_int?) when is_digit(c) do
+    parse_dec_int(rest, acc * 10 + (c - ?0), true)
+  end
+
+  defp parse_dec_int(<<",", rest::binary>>, acc, true) do
+    parse_dec_frac(rest, acc, 0)
+  end
+
+  defp parse_dec_int(<<",", _::binary>>, _acc, false), do: :missing_comma
+  defp parse_dec_int(<<>>, _acc, _has_int?), do: :missing_comma
+  defp parse_dec_int(_, _acc, _has_int?), do: :invalid_char
+
+  defp parse_dec_frac(<<c, rest::binary>>, acc, frac_len) when is_digit(c) do
+    parse_dec_frac(rest, acc * 10 + (c - ?0), frac_len + 1)
+  end
+
+  defp parse_dec_frac(<<>>, acc, frac_len), do: {:ok, acc, frac_len}
+  defp parse_dec_frac(_, _acc, _frac_len), do: :invalid_char
+
+  defp parse_uint(<<c, rest::binary>>, acc) when is_digit(c) do
+    parse_uint(rest, acc * 10 + (c - ?0))
+  end
+
+  defp parse_uint(<<>>, acc), do: {:ok, acc}
+  defp parse_uint(_, _acc), do: :error
 
   defp all_upper?(<<>>), do: true
   defp all_upper?(<<c, rest::binary>>) when is_upper(c), do: all_upper?(rest)

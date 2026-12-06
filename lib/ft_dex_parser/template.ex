@@ -11,6 +11,11 @@ defmodule FtDexParser.Template do
       terminated by a mandatory `:18A:` (`BLOCK COUNT`, `2n`) whose value must
       match the number of parsed occurrences
     * duplicate and unspecified fields are rejected
+
+  Happy-path matching performs no `MapSet` allocations; key sets used to
+  distinguish `:duplicate_field`, `:out_of_order_field`,
+  `:missing_mandatory_field`, and `:unexpected_field` are derived lazily only
+  when a mismatch occurs.
   """
 
   alias FtDexParser.{Error, Field, Types}
@@ -27,16 +32,10 @@ defmodule FtDexParser.Template do
   """
   @spec parse([Field.t()], [entry()], keyword()) :: {:ok, map()} | {:error, Error.t()}
   def parse(fields, template, opts \\ []) do
-    all_keys = collect_keys(template)
     item_number = Keyword.get(opts, :item_number)
+    fallback_line = Keyword.get(opts, :fallback_line)
 
-    last_line =
-      case List.last(fields) do
-        %Field{line: line} -> line
-        nil -> Keyword.get(opts, :fallback_line)
-      end
-
-    do_parse(fields, template, all_keys, MapSet.new(), MapSet.new(), %{}, item_number, last_line)
+    do_parse(fields, template, template, %{}, item_number, fallback_line)
   end
 
   @doc """
@@ -58,16 +57,16 @@ defmodule FtDexParser.Template do
     do_parse_prefix(fields, template, %{}, item_number, fallback_line)
   end
 
-  defp do_parse([], [], _all_keys, _seen, _skipped, acc, _item_number, _last_line) do
+  # --- Main sequential template pass (zero MapSet allocations on valid input) ---
+
+  defp do_parse([], [], _full_template, acc, _item_number, _last_line) do
     {:ok, acc}
   end
 
   defp do_parse(
          [],
          [{:block, _attr, _min_count, _item_template} | _],
-         _all_keys,
-         _seen,
-         _skipped,
+         _full_template,
          _acc,
          item_number,
          last_line
@@ -85,24 +84,13 @@ defmodule FtDexParser.Template do
   defp do_parse(
          [],
          [{key, _attr, presence, _type} | rest_specs],
-         all_keys,
-         seen,
-         skipped,
+         full_template,
          acc,
          item_number,
          last_line
        ) do
     if optional?(presence) do
-      do_parse(
-        [],
-        rest_specs,
-        all_keys,
-        seen,
-        MapSet.put(skipped, key),
-        acc,
-        item_number,
-        last_line
-      )
+      do_parse([], rest_specs, full_template, acc, item_number, last_line)
     else
       {:error,
        Error.new(
@@ -115,117 +103,116 @@ defmodule FtDexParser.Template do
     end
   end
 
-  defp do_parse([field | _], [], all_keys, seen, skipped, _acc, item_number, _last_line) do
-    {:error, classify_mismatch(field, nil, all_keys, seen, skipped, item_number)}
+  defp do_parse([field | _], [], full_template, acc, item_number, _last_line) do
+    {:error, classify_template_mismatch(field, nil, full_template, [], acc, item_number)}
   end
 
   defp do_parse(
          fields,
-         [{:block, attr, min_count, item_template} | rest_specs],
-         all_keys,
-         seen,
-         skipped,
+         [{:block, attr, min_count, item_template} | rest_specs] = remaining_specs,
+         full_template,
          acc,
          item_number,
          last_line
        ) do
-    later_keys = collect_keys(rest_specs)
-
-    with {:ok, items, rest_fields} <-
+    with {:ok, items, rest_fields, new_last_line} <-
            parse_block(
              fields,
              attr,
              min_count,
              item_template,
-             later_keys,
-             seen,
-             skipped,
+             rest_specs,
+             full_template,
+             remaining_specs,
+             acc,
              item_number,
              last_line
            ) do
-      block_keys = collect_keys(item_template)
-
       do_parse(
         rest_fields,
         rest_specs,
-        all_keys,
-        MapSet.union(seen, block_keys),
-        skipped,
+        full_template,
         Map.put(acc, attr, items),
         item_number,
-        last_line
+        new_last_line
       )
     end
   end
 
   defp do_parse(
-         [field | rest_fields] = fields,
-         [{spec_key, attr, presence, type_spec} | rest_specs],
-         all_keys,
-         seen,
-         skipped,
+         [%Field{tag: tag, codeword: cw, line: line} = field | rest_fields],
+         [{{tag, cw}, attr, presence, type_spec} | rest_specs],
+         full_template,
+         acc,
+         item_number,
+         _last_line
+       ) do
+    with {:ok, value} <- decode_field(field, presence, type_spec, item_number) do
+      do_parse(
+        rest_fields,
+        rest_specs,
+        full_template,
+        Map.put(acc, attr, value),
+        item_number,
+        line
+      )
+    end
+  end
+
+  defp do_parse(
+         [field | _] = fields,
+         [{spec_key, _attr, presence, _type_spec} | rest_specs] = remaining_specs,
+         full_template,
          acc,
          item_number,
          last_line
        ) do
-    if Field.key(field) == spec_key do
-      with {:ok, value} <- decode_field(field, presence, type_spec, item_number) do
-        do_parse(
-          rest_fields,
-          rest_specs,
-          all_keys,
-          MapSet.put(seen, spec_key),
-          skipped,
-          Map.put(acc, attr, value),
-          item_number,
-          last_line
-        )
-      end
+    if optional?(presence) do
+      do_parse(fields, rest_specs, full_template, acc, item_number, last_line)
     else
-      if optional?(presence) do
-        do_parse(
-          fields,
-          rest_specs,
-          all_keys,
-          seen,
-          MapSet.put(skipped, spec_key),
-          acc,
-          item_number,
-          last_line
-        )
-      else
-        {:error, classify_mismatch(field, spec_key, all_keys, seen, skipped, item_number)}
-      end
+      {:error,
+       classify_template_mismatch(
+         field,
+         spec_key,
+         full_template,
+         remaining_specs,
+         acc,
+         item_number
+       )}
     end
   end
+
+  # --- Repeating blocks terminated by :18A: ---
 
   defp parse_block(
          fields,
          attr,
          min_count,
          item_template,
-         later_keys,
-         outer_seen,
-         outer_skipped,
+         rest_specs,
+         full_template,
+         remaining_specs,
+         outer_acc,
          item_number,
          last_line
        ) do
-    item_keys = collect_keys(item_template)
-    first_key = item_template |> hd() |> elem(0)
+    {first_key, _attr, first_presence, _type} = hd(item_template)
+    first_required? = not optional?(first_presence)
 
     do_parse_block(
       fields,
       attr,
       min_count,
       item_template,
-      item_keys,
       first_key,
-      later_keys,
-      outer_seen,
-      outer_skipped,
-      MapSet.new(),
-      MapSet.new(),
+      first_required?,
+      rest_specs,
+      full_template,
+      remaining_specs,
+      outer_acc,
+      nil,
       [],
+      0,
       item_number,
       last_line
     )
@@ -236,14 +223,15 @@ defmodule FtDexParser.Template do
          _attr,
          _min_count,
          _item_template,
-         _item_keys,
          _first_key,
-         _later_keys,
-         _outer_seen,
-         _outer_skipped,
-         _prev_seen,
-         _prev_skipped,
+         _first_required?,
+         _rest_specs,
+         _full_template,
+         _remaining_specs,
+         _outer_acc,
+         _prev_item,
          _items,
+         _count,
          item_number,
          last_line
        ) do
@@ -258,68 +246,465 @@ defmodule FtDexParser.Template do
   end
 
   defp do_parse_block(
-         [%Field{tag: "18A", codeword: nil} = count_field | rest_fields],
+         [%Field{tag: "18A", codeword: nil, line: line} = count_field | rest_fields],
          attr,
          min_count,
          _item_template,
-         _item_keys,
          _first_key,
-         _later_keys,
-         _outer_seen,
-         _outer_skipped,
-         _prev_seen,
-         _prev_skipped,
+         _first_required?,
+         _rest_specs,
+         _full_template,
+         _remaining_specs,
+         _outer_acc,
+         _prev_item,
          items,
+         count,
          item_number,
          _last_line
        ) do
-    actual = length(items)
-
     with {:ok, declared} <- decode_field(count_field, :required, {:max_n, 2}, item_number) do
       cond do
-        declared != actual ->
+        declared != count ->
           {:error,
            Error.new(
              :block_count_mismatch,
-             "block #{attr} count :18A: is #{declared}, but found #{actual} occurrence(s)",
-             line: count_field.line,
+             "block #{attr} count :18A: is #{declared}, but found #{count} occurrence(s)",
+             line: line,
              field: ":18A:",
              item_number: item_number
            )}
 
-        actual < min_count ->
+        count < min_count ->
           {:error,
            Error.new(
              :missing_mandatory_block,
-             "block #{attr} requires at least #{min_count} occurrence(s), got #{actual}",
-             line: count_field.line,
+             "block #{attr} requires at least #{min_count} occurrence(s), got #{count}",
+             line: line,
              field: ":18A:",
              item_number: item_number
            )}
 
         true ->
-          {:ok, Enum.reverse(items), rest_fields}
+          {:ok, Enum.reverse(items), rest_fields, line}
       end
     end
   end
 
+  # Fast path: incoming field starts a new occurrence with the block's first key.
+  defp do_parse_block(
+         [%Field{tag: f_tag, codeword: f_cw} | _] = fields,
+         attr,
+         min_count,
+         item_template,
+         {f_tag, f_cw} = first_key,
+         first_required?,
+         rest_specs,
+         full_template,
+         remaining_specs,
+         outer_acc,
+         _prev_item,
+         items,
+         count,
+         item_number,
+         last_line
+       ) do
+    with {:ok, item, rest_fields, new_last_line} <-
+           parse_block_item(
+             fields,
+             item_template,
+             item_template,
+             first_key,
+             %{},
+             item_number,
+             last_line
+           ) do
+      do_parse_block(
+        rest_fields,
+        attr,
+        min_count,
+        item_template,
+        first_key,
+        first_required?,
+        rest_specs,
+        full_template,
+        remaining_specs,
+        outer_acc,
+        item,
+        [item | items],
+        count + 1,
+        item_number,
+        new_last_line
+      )
+    end
+  end
+
+  # When the block's first field is required and didn't match, classify the error lazily.
+  defp do_parse_block(
+         [next_field | _],
+         attr,
+         _min_count,
+         item_template,
+         first_key,
+         true,
+         rest_specs,
+         full_template,
+         remaining_specs,
+         outer_acc,
+         prev_item,
+         _items,
+         _count,
+         item_number,
+         _last_line
+       ) do
+    {:error,
+     classify_block_boundary_mismatch(
+       next_field,
+       attr,
+       item_template,
+       first_key,
+       rest_specs,
+       full_template,
+       remaining_specs,
+       outer_acc,
+       prev_item,
+       item_number
+     )}
+  end
+
+  # General path for blocks whose first template field is optional.
   defp do_parse_block(
          [next_field | _] = fields,
          attr,
          min_count,
          item_template,
-         item_keys,
          first_key,
-         later_keys,
-         outer_seen,
-         outer_skipped,
-         prev_seen,
-         prev_skipped,
+         false,
+         rest_specs,
+         full_template,
+         remaining_specs,
+         outer_acc,
+         prev_item,
          items,
+         count,
          item_number,
          last_line
        ) do
+    case check_block_boundary_error(
+           next_field,
+           attr,
+           item_template,
+           first_key,
+           rest_specs,
+           full_template,
+           remaining_specs,
+           outer_acc,
+           prev_item,
+           item_number
+         ) do
+      {:error, _} = err ->
+        err
+
+      :ok ->
+        with {:ok, item, rest_fields, new_last_line} <-
+               parse_block_item(
+                 fields,
+                 item_template,
+                 item_template,
+                 first_key,
+                 %{},
+                 item_number,
+                 last_line
+               ) do
+          if rest_fields == fields do
+            label = Field.format_key(next_field)
+
+            {:error,
+             Error.new(
+               :unexpected_field,
+               "unexpected field #{label} in repeating block #{attr}",
+               line: next_field.line,
+               field: label,
+               item_number: item_number
+             )}
+          else
+            do_parse_block(
+              rest_fields,
+              attr,
+              min_count,
+              item_template,
+              first_key,
+              false,
+              rest_specs,
+              full_template,
+              remaining_specs,
+              outer_acc,
+              item,
+              [item | items],
+              count + 1,
+              item_number,
+              new_last_line
+            )
+          end
+        end
+    end
+  end
+
+  defp parse_block_item(fields, [], _item_template, _first_key, acc, _item_number, last_line) do
+    {:ok, acc, fields, last_line}
+  end
+
+  defp parse_block_item(
+         [],
+         [{key, _attr, presence, _type} | rest_specs],
+         item_template,
+         first_key,
+         acc,
+         item_number,
+         last_line
+       ) do
+    if optional?(presence) do
+      parse_block_item([], rest_specs, item_template, first_key, acc, item_number, last_line)
+    else
+      {:error,
+       Error.new(
+         :missing_mandatory_field,
+         "missing mandatory field #{Field.format_key(key)}",
+         line: last_line,
+         field: Field.format_key(key),
+         item_number: item_number
+       )}
+    end
+  end
+
+  defp parse_block_item(
+         [%Field{tag: tag, codeword: cw, line: line} = field | rest_fields],
+         [{{tag, cw}, attr, presence, type_spec} | rest_specs],
+         item_template,
+         first_key,
+         acc,
+         item_number,
+         _last_line
+       ) do
+    with {:ok, value} <- decode_field(field, presence, type_spec, item_number) do
+      parse_block_item(
+        rest_fields,
+        rest_specs,
+        item_template,
+        first_key,
+        Map.put(acc, attr, value),
+        item_number,
+        line
+      )
+    end
+  end
+
+  defp parse_block_item(
+         [field | _] = fields,
+         [{spec_key, _attr, presence, _type_spec} | rest_specs] = remaining_specs,
+         item_template,
+         first_key,
+         acc,
+         item_number,
+         last_line
+       ) do
+    if optional?(presence) do
+      parse_block_item(fields, rest_specs, item_template, first_key, acc, item_number, last_line)
+    else
+      key = Field.key(field)
+
+      if key == @block_count_key or (key == first_key and map_size(acc) > 0) do
+        expected_label = Field.format_key(spec_key)
+
+        {:error,
+         Error.new(
+           :missing_mandatory_field,
+           "missing mandatory field #{expected_label} before #{Field.format_key(field)}",
+           line: field.line,
+           field: expected_label,
+           item_number: item_number
+         )}
+      else
+        {:error,
+         classify_template_mismatch(
+           field,
+           spec_key,
+           item_template,
+           remaining_specs,
+           acc,
+           item_number
+         )}
+      end
+    end
+  end
+
+  # --- Header prefix pass ---
+
+  defp do_parse_prefix(fields, [], acc, _item_number, _fallback_line) do
+    {:ok, acc, fields}
+  end
+
+  defp do_parse_prefix([], [{key, _attr, presence, _type} | rest_specs], acc, item_number, line) do
+    if optional?(presence) do
+      do_parse_prefix([], rest_specs, acc, item_number, line)
+    else
+      {:error,
+       Error.new(
+         :missing_mandatory_field,
+         "missing mandatory header field #{Field.format_key(key)}",
+         line: line,
+         field: Field.format_key(key),
+         item_number: item_number
+       )}
+    end
+  end
+
+  defp do_parse_prefix(
+         [%Field{tag: tag, codeword: cw, line: line} = field | rest_fields],
+         [{{tag, cw}, attr, presence, type_spec} | rest_specs],
+         acc,
+         item_number,
+         _line
+       ) do
+    with {:ok, value} <- decode_field(field, presence, type_spec, item_number) do
+      next_item = if attr == :item_number, do: value, else: item_number
+      do_parse_prefix(rest_fields, rest_specs, Map.put(acc, attr, value), next_item, line)
+    end
+  end
+
+  defp do_parse_prefix(
+         [field | _] = fields,
+         [{spec_key, _attr, presence, _type_spec} | rest_specs],
+         acc,
+         item_number,
+         _line
+       ) do
+    if optional?(presence) do
+      do_parse_prefix(fields, rest_specs, acc, item_number, field.line)
+    else
+      {:error,
+       Error.new(
+         :missing_mandatory_field,
+         "expected mandatory header field #{Field.format_key(spec_key)}, got #{Field.format_key(field)}",
+         line: field.line,
+         field: Field.format_key(spec_key),
+         item_number: item_number
+       )}
+    end
+  end
+
+  # --- Field value decoding ---
+
+  defp decode_field(%Field{value: ""} = field, presence, _type_spec, item_number) do
+    if nullable?(presence) do
+      {:ok, nil}
+    else
+      {:error,
+       Error.new(
+         :empty_field_value,
+         "field #{Field.format_key(field)} requires a value",
+         line: field.line,
+         field: Field.format_key(field),
+         item_number: item_number
+       )}
+    end
+  end
+
+  defp decode_field(%Field{value: raw} = field, _presence, type_spec, item_number) do
+    case Types.parse(raw, type_spec) do
+      {:ok, parsed} ->
+        {:ok, parsed}
+
+      {:error, reason} ->
+        {:error,
+         Error.new(
+           :invalid_field_value,
+           "invalid value for #{Field.format_key(field)}: #{reason}",
+           line: field.line,
+           field: Field.format_key(field),
+           item_number: item_number
+         )}
+    end
+  end
+
+  # --- Cold error-classification helpers (only run on invalid messages) ---
+
+  defp classify_template_mismatch(
+         field,
+         expected_key,
+         full_template,
+         remaining_specs,
+         acc,
+         item_number
+       ) do
+    {seen, skipped} = partition_prefix_keys(full_template, remaining_specs, acc)
+    all_keys = collect_keys(full_template)
+    classify_mismatch(field, expected_key, all_keys, seen, skipped, item_number)
+  end
+
+  defp classify_block_boundary_mismatch(
+         next_field,
+         attr,
+         item_template,
+         first_key,
+         rest_specs,
+         full_template,
+         remaining_specs,
+         outer_acc,
+         prev_item,
+         item_number
+       ) do
+    case check_block_boundary_error(
+           next_field,
+           attr,
+           item_template,
+           first_key,
+           rest_specs,
+           full_template,
+           remaining_specs,
+           outer_acc,
+           prev_item,
+           item_number
+         ) do
+      {:error, err} ->
+        err
+
+      :ok ->
+        item_keys = collect_keys(item_template)
+
+        classify_mismatch(
+          next_field,
+          first_key,
+          item_keys,
+          MapSet.new(),
+          MapSet.new(),
+          item_number
+        )
+    end
+  end
+
+  defp check_block_boundary_error(
+         next_field,
+         attr,
+         item_template,
+         first_key,
+         rest_specs,
+         full_template,
+         remaining_specs,
+         outer_acc,
+         prev_item,
+         item_number
+       ) do
     next_key = Field.key(next_field)
+    item_keys = collect_keys(item_template)
+    later_keys = collect_keys(rest_specs)
+    {outer_seen, outer_skipped} = partition_prefix_keys(full_template, remaining_specs, outer_acc)
+
+    {prev_seen, prev_skipped} =
+      if prev_item do
+        partition_prefix_keys(item_template, [], prev_item)
+      else
+        {MapSet.new(), MapSet.new()}
+      end
 
     cond do
       next_key != first_key and MapSet.member?(prev_seen, next_key) ->
@@ -381,236 +766,26 @@ defmodule FtDexParser.Template do
          )}
 
       true ->
-        with {:ok, item, seen, skipped, rest_fields} <-
-               parse_block_item(
-                 fields,
-                 item_template,
-                 item_keys,
-                 first_key,
-                 MapSet.new(),
-                 MapSet.new(),
-                 %{},
-                 item_number,
-                 last_line
-               ) do
-          if rest_fields == fields do
-            label = Field.format_key(next_field)
-
-            {:error,
-             Error.new(
-               :unexpected_field,
-               "unexpected field #{label} in repeating block #{attr}",
-               line: next_field.line,
-               field: label,
-               item_number: item_number
-             )}
-          else
-            do_parse_block(
-              rest_fields,
-              attr,
-              min_count,
-              item_template,
-              item_keys,
-              first_key,
-              later_keys,
-              outer_seen,
-              outer_skipped,
-              seen,
-              skipped,
-              [item | items],
-              item_number,
-              last_line
-            )
-          end
-        end
+        :ok
     end
   end
 
-  defp parse_block_item(
-         fields,
-         [],
-         _item_keys,
-         _first_key,
-         seen,
-         skipped,
-         acc,
-         _item_number,
-         _last_line
-       ) do
-    {:ok, acc, seen, skipped, fields}
-  end
+  defp partition_prefix_keys(full_template, remaining_specs, acc) do
+    prefix_len = length(full_template) - length(remaining_specs)
 
-  defp parse_block_item(
-         [],
-         [{key, _attr, presence, _type} | rest_specs],
-         item_keys,
-         first_key,
-         seen,
-         skipped,
-         acc,
-         item_number,
-         last_line
-       ) do
-    if optional?(presence) do
-      parse_block_item(
-        [],
-        rest_specs,
-        item_keys,
-        first_key,
-        seen,
-        MapSet.put(skipped, key),
-        acc,
-        item_number,
-        last_line
-      )
-    else
-      {:error,
-       Error.new(
-         :missing_mandatory_field,
-         "missing mandatory field #{Field.format_key(key)}",
-         line: last_line,
-         field: Field.format_key(key),
-         item_number: item_number
-       )}
-    end
-  end
+    full_template
+    |> Enum.take(prefix_len)
+    |> Enum.reduce({MapSet.new(), MapSet.new()}, fn
+      {:block, _attr, _min_count, item_template}, {seen, skipped} ->
+        {MapSet.union(seen, collect_keys(item_template)), skipped}
 
-  defp parse_block_item(
-         [field | rest_fields] = fields,
-         [{spec_key, attr, presence, type_spec} | rest_specs],
-         item_keys,
-         first_key,
-         seen,
-         skipped,
-         acc,
-         item_number,
-         last_line
-       ) do
-    key = Field.key(field)
-
-    if key == spec_key do
-      with {:ok, value} <- decode_field(field, presence, type_spec, item_number) do
-        parse_block_item(
-          rest_fields,
-          rest_specs,
-          item_keys,
-          first_key,
-          MapSet.put(seen, spec_key),
-          skipped,
-          Map.put(acc, attr, value),
-          item_number,
-          last_line
-        )
-      end
-    else
-      if optional?(presence) do
-        parse_block_item(
-          fields,
-          rest_specs,
-          item_keys,
-          first_key,
-          seen,
-          MapSet.put(skipped, spec_key),
-          acc,
-          item_number,
-          last_line
-        )
-      else
-        if key == @block_count_key or (key == first_key and MapSet.size(seen) > 0) do
-          expected_label = Field.format_key(spec_key)
-
-          {:error,
-           Error.new(
-             :missing_mandatory_field,
-             "missing mandatory field #{expected_label} before #{Field.format_key(field)}",
-             line: field.line,
-             field: expected_label,
-             item_number: item_number
-           )}
+      {key, attr, _presence, _type}, {seen, skipped} ->
+        if Map.has_key?(acc, attr) do
+          {MapSet.put(seen, key), skipped}
         else
-          {:error, classify_mismatch(field, spec_key, item_keys, seen, skipped, item_number)}
+          {seen, MapSet.put(skipped, key)}
         end
-      end
-    end
-  end
-
-  defp do_parse_prefix(fields, [], acc, _item_number, _fallback_line) do
-    {:ok, acc, fields}
-  end
-
-  defp do_parse_prefix([], [{key, _attr, presence, _type} | rest_specs], acc, item_number, line) do
-    if optional?(presence) do
-      do_parse_prefix([], rest_specs, acc, item_number, line)
-    else
-      {:error,
-       Error.new(
-         :missing_mandatory_field,
-         "missing mandatory header field #{Field.format_key(key)}",
-         line: line,
-         field: Field.format_key(key),
-         item_number: item_number
-       )}
-    end
-  end
-
-  defp do_parse_prefix(
-         [field | rest_fields] = fields,
-         [{spec_key, attr, presence, type_spec} | rest_specs],
-         acc,
-         item_number,
-         _line
-       ) do
-    if Field.key(field) == spec_key do
-      with {:ok, value} <- decode_field(field, presence, type_spec, item_number) do
-        next_item = if attr == :item_number, do: value, else: item_number
-        do_parse_prefix(rest_fields, rest_specs, Map.put(acc, attr, value), next_item, field.line)
-      end
-    else
-      if optional?(presence) do
-        do_parse_prefix(fields, rest_specs, acc, item_number, field.line)
-      else
-        {:error,
-         Error.new(
-           :missing_mandatory_field,
-           "expected mandatory header field #{Field.format_key(spec_key)}, got #{Field.format_key(field)}",
-           line: field.line,
-           field: Field.format_key(spec_key),
-           item_number: item_number
-         )}
-      end
-    end
-  end
-
-  defp decode_field(%Field{value: ""} = field, presence, _type_spec, item_number) do
-    if nullable?(presence) do
-      {:ok, nil}
-    else
-      {:error,
-       Error.new(
-         :empty_field_value,
-         "field #{Field.format_key(field)} requires a value",
-         line: field.line,
-         field: Field.format_key(field),
-         item_number: item_number
-       )}
-    end
-  end
-
-  defp decode_field(%Field{value: raw} = field, _presence, type_spec, item_number) do
-    case Types.parse(raw, type_spec) do
-      {:ok, parsed} ->
-        {:ok, parsed}
-
-      {:error, reason} ->
-        {:error,
-         Error.new(
-           :invalid_field_value,
-           "invalid value for #{Field.format_key(field)}: #{reason}",
-           line: field.line,
-           field: Field.format_key(field),
-           item_number: item_number
-         )}
-    end
+    end)
   end
 
   defp classify_mismatch(field, expected_key, all_keys, seen, skipped, item_number) do

@@ -52,10 +52,7 @@ defmodule FtDexParser.Field do
   @spec tokenize(binary(), keyword()) :: {:ok, [t()]} | {:error, Error.t()}
   def tokenize(binary, opts \\ []) when is_binary(binary) do
     line_endings = get_line_endings!(opts)
-
-    with {:ok, lines} <- split_lines(binary, line_endings) do
-      parse_lines(lines, 1, [])
-    end
+    tokenize_lines(binary, line_endings)
   end
 
   @doc """
@@ -124,15 +121,16 @@ defmodule FtDexParser.Field do
     do_split_sub_messages(rest, current_type, [field | current], acc)
   end
 
-  defp split_lines("", _mode) do
+  defp tokenize_lines("", _mode) do
     {:error, Error.new(:empty_input, "input is empty")}
   end
 
-  defp split_lines(binary, :crlf) do
+  defp tokenize_lines(binary, :crlf) do
     if String.ends_with?(binary, "\r\n") do
       trimmed = binary_part(binary, 0, byte_size(binary) - 2)
       lines = :binary.split(trimmed, "\r\n", [:global])
-      validate_crlf_lines(lines, 1)
+      cr_lf = :binary.compile_pattern(["\r", "\n"])
+      parse_crlf_lines(lines, cr_lf, 1, [])
     else
       case first_bare_lf_line(binary) do
         nil ->
@@ -154,7 +152,7 @@ defmodule FtDexParser.Field do
     end
   end
 
-  defp split_lines(binary, :any) do
+  defp tokenize_lines(binary, :any) do
     trimmed =
       cond do
         String.ends_with?(binary, "\r\n") -> binary_part(binary, 0, byte_size(binary) - 2)
@@ -165,18 +163,8 @@ defmodule FtDexParser.Field do
     if trimmed == "" do
       {:error, Error.new(:empty_input, "input is empty")}
     else
-      lines =
-        trimmed
-        |> :binary.split("\n", [:global])
-        |> Enum.map(fn line ->
-          if String.ends_with?(line, "\r") do
-            binary_part(line, 0, byte_size(line) - 1)
-          else
-            line
-          end
-        end)
-
-      validate_no_bare_cr(lines, 1)
+      lines = :binary.split(trimmed, "\n", [:global])
+      parse_any_lines(lines, 1, [])
     end
   end
 
@@ -191,66 +179,66 @@ defmodule FtDexParser.Field do
     end
   end
 
-  defp validate_crlf_lines(lines, start_line) do
-    lines
-    |> Enum.with_index(start_line)
-    |> Enum.reduce_while({:ok, []}, fn {line, line_num}, {:ok, acc} ->
-      cond do
-        line == "" ->
-          {:halt, {:error, Error.new(:empty_line, "unexpected empty line", line: line_num)}}
+  defp parse_crlf_lines([], _cr_lf, _line_num, acc), do: {:ok, Enum.reverse(acc)}
 
-        :binary.match(line, "\n") != :nomatch ->
-          {:halt,
-           {:error,
-            Error.new(
-              :invalid_line_ending,
-              "bare LF (\\n) found; expected CRLF (\\r\\n) per Section 3.4.2.3(f); pass line_endings: :any to allow LF",
-              line: line_num
-            )}}
+  defp parse_crlf_lines(["" | _], _cr_lf, line_num, _acc) do
+    {:error, Error.new(:empty_line, "unexpected empty line", line: line_num)}
+  end
 
-        :binary.match(line, "\r") != :nomatch ->
-          {:halt,
-           {:error,
-            Error.new(
-              :invalid_line_ending,
-              "bare CR (\\r) found inside field per Section 3.4.2.3(f)",
-              line: line_num
-            )}}
+  defp parse_crlf_lines([line | rest], cr_lf, line_num, acc) do
+    case :binary.match(line, cr_lf) do
+      :nomatch ->
+        case parse_line(line, line_num) do
+          {:ok, field} -> parse_crlf_lines(rest, cr_lf, line_num + 1, [field | acc])
+          {:error, _} = err -> err
+        end
 
-        true ->
-          {:cont, {:ok, [line | acc]}}
-      end
-    end)
-    |> case do
-      {:ok, reversed} -> {:ok, Enum.reverse(reversed)}
-      error -> error
+      _ ->
+        if :binary.match(line, "\n") != :nomatch do
+          {:error,
+           Error.new(
+             :invalid_line_ending,
+             "bare LF (\\n) found; expected CRLF (\\r\\n) per Section 3.4.2.3(f); pass line_endings: :any to allow LF",
+             line: line_num
+           )}
+        else
+          {:error,
+           Error.new(
+             :invalid_line_ending,
+             "bare CR (\\r) found inside field per Section 3.4.2.3(f)",
+             line: line_num
+           )}
+        end
     end
   end
 
-  defp validate_no_bare_cr(lines, start_line) do
-    lines
-    |> Enum.with_index(start_line)
-    |> Enum.reduce_while({:ok, []}, fn {line, line_num}, {:ok, acc} ->
-      cond do
-        line == "" ->
-          {:halt, {:error, Error.new(:empty_line, "unexpected empty line", line: line_num)}}
+  defp parse_any_lines([], _line_num, acc), do: {:ok, Enum.reverse(acc)}
 
-        :binary.match(line, "\r") != :nomatch ->
-          {:halt,
-           {:error,
-            Error.new(
-              :invalid_line_ending,
-              "bare CR (\\r) found inside field per Section 3.4.2.3(f)",
-              line: line_num
-            )}}
-
-        true ->
-          {:cont, {:ok, [line | acc]}}
+  defp parse_any_lines([raw_line | rest], line_num, acc) do
+    line =
+      if String.ends_with?(raw_line, "\r") do
+        binary_part(raw_line, 0, byte_size(raw_line) - 1)
+      else
+        raw_line
       end
-    end)
-    |> case do
-      {:ok, reversed} -> {:ok, Enum.reverse(reversed)}
-      error -> error
+
+    cond do
+      line == "" ->
+        {:error, Error.new(:empty_line, "unexpected empty line", line: line_num)}
+
+      :binary.match(line, "\r") != :nomatch ->
+        {:error,
+         Error.new(
+           :invalid_line_ending,
+           "bare CR (\\r) found inside field per Section 3.4.2.3(f)",
+           line: line_num
+         )}
+
+      true ->
+        case parse_line(line, line_num) do
+          {:ok, field} -> parse_any_lines(rest, line_num + 1, [field | acc])
+          {:error, _} = err -> err
+        end
     end
   end
 
@@ -266,15 +254,6 @@ defmodule FtDexParser.Field do
 
   defp count_crlf(binary) do
     length(:binary.matches(binary, "\r\n"))
-  end
-
-  defp parse_lines([], _line_num, acc), do: {:ok, Enum.reverse(acc)}
-
-  defp parse_lines([line | rest], line_num, acc) do
-    case parse_line(line, line_num) do
-      {:ok, field} -> parse_lines(rest, line_num + 1, [field | acc])
-      {:error, _} = err -> err
-    end
   end
 
   defp parse_line(<<":79:", rest::binary>>, line_num) do
