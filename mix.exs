@@ -1,15 +1,17 @@
 defmodule FtDexParser.MixProject do
   use Mix.Project
 
+  @version "0.1.0"
   @source_url "https://github.com/UntangleDev/ft_dex_parser_ex"
 
   def project do
     [
       app: :ft_dex_parser,
-      version: "0.1.0",
+      version: @version,
       elixir: "~> 1.20",
       description: description(),
       package: package(),
+      docs: docs(),
       source_url: @source_url,
       homepage_url: @source_url,
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -41,11 +43,58 @@ defmodule FtDexParser.MixProject do
     ]
   end
 
+  defp docs do
+    [
+      main: "readme",
+      source_ref: "v#{@version}",
+      source_url: @source_url,
+      extras: ["README.md", "LICENSE"],
+      groups_for_modules: [
+        "Envelope & Core": [
+          FtDexParser,
+          FtDexParser.File,
+          FtDexParser.Header,
+          FtDexParser.Trailer,
+          FtDexParser.CrestHeader,
+          FtDexParser.RawSubMessage,
+          FtDexParser.Field,
+          FtDexParser.Template,
+          FtDexParser.Types,
+          FtDexParser.Money,
+          FtDexParser.Error
+        ],
+        "CT0018 – Register Update Requests": [
+          FtDexParser.Messages.CT0018,
+          FtDexParser.Messages.CT0018.Certificate,
+          FtDexParser.Messages.CT0018.Investor,
+          FtDexParser.Messages.LRRA,
+          FtDexParser.Messages.LRRQ,
+          FtDexParser.Messages.LSDP,
+          FtDexParser.Messages.LSWP,
+          FtDexParser.Messages.LPPP,
+          FtDexParser.Messages.LCRP,
+          FtDexParser.Messages.LRAP,
+          FtDexParser.Messages.LSTP,
+          FtDexParser.Messages.LSRP
+        ],
+        "CT0015 – Status & File-Ack": [
+          FtDexParser.Messages.OFTQ,
+          FtDexParser.Messages.OFTP,
+          FtDexParser.Messages.OFNP,
+          FtDexParser.Messages.OFIQ,
+          FtDexParser.Messages.OAKP,
+          FtDexParser.Messages.ONKP
+        ]
+      ]
+    ]
+  end
+
   defp deps do
     [
       {:decimal, "~> 3.2"},
       {:stream_data, "~> 1.4", only: [:dev, :test]},
-      {:benchee, "~> 1.5", only: :dev, runtime: false}
+      {:benchee, "~> 1.5", only: :dev, runtime: false},
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
     ]
   end
 end
