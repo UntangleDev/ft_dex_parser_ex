@@ -63,6 +63,20 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Money,
           FtDexParser.Error
         ],
+        "Ch. 15 – Other Transaction Messages": [
+          FtDexParser.Messages.ASCN,
+          FtDexParser.Messages.ASCD,
+          FtDexParser.Messages.ABAN,
+          FtDexParser.Messages.ABAN.Acceptance,
+          FtDexParser.Messages.ACXQ,
+          FtDexParser.Messages.ACXP,
+          FtDexParser.Messages.ATMQ,
+          FtDexParser.Messages.ATMP,
+          FtDexParser.Messages.AEAN,
+          FtDexParser.Messages.AEAD,
+          FtDexParser.Messages.AEAD.Rejection,
+          FtDexParser.Messages.AVCA
+        ],
         "CT0018 – Register Update Requests": [
           FtDexParser.Messages.CT0018,
           FtDexParser.Messages.CT0018.Certificate,
@@ -103,6 +117,11 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.OFIQ,
           FtDexParser.Messages.OAKP,
           FtDexParser.Messages.ONKP
+        ],
+        "CT0009 – Investor Details": [
+          FtDexParser.Messages.HIDA,
+          FtDexParser.Messages.HIAA,
+          FtDexParser.Messages.HPIA
         ]
       ]
     ]

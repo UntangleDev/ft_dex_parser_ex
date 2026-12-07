@@ -7,6 +7,13 @@ defmodule FtDexParser do
 
     * File envelope: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
     * Common CREST Header (`FtDexParser.CrestHeader`)
+    * Chapter 15 — Other Transaction Messages:
+      - `CT0019` Stock Deposit Certificates (Ch. 15.2): `ASCN` (v001), `ASCD` (v001)
+      - `CT0028` Buyer Accept (Ch. 15.3): `ABAN` (v002)
+      - `CT0036` Linking Instruction (Ch. 15.4): `ACXQ` (v002), `ACXP` (v002)
+      - `CT0040` Tolerance Match Transactions (Ch. 15.5): `ATMQ` (v001), `ATMP` (v001)
+      - `CT0067` Receiving Agent Accept/Reject (Ch. 15.6): `AEAN` (v001), `AEAD` (v001)
+      - `CT0205` Tax Voucher Amend (Ch. 15.7): `AVCA` (v001)
     * Template `CT0018` — Register Update Requests (Chapter 21.2):
       `LRRA` (v001), `LRRQ` (v001/v002), `LSDP` (v001), `LSWP` (v001),
       `LPPP` (v001/v002), `LCRP` (v001), `LRAP` (v001), `LSTP` (v001), `LSRP` (v001)
@@ -25,6 +32,8 @@ defmodule FtDexParser do
     * Template `CT0015` — Status Requests / File-Ack Messages (Chapter 26.2):
       `OFTQ` (v001), `OFTP` (v001), `OFNP` (v001), `OFIQ` (v001),
       `OAKP` (v001), `ONKP` (v001)
+    * Template `CT0009` — Investor Details (Chapter 27.2):
+      `HIDA` (v001), `HIAA` (v001), `HPIA` (v001)
 
   Unrecognized data sub-messages are preserved as `%FtDexParser.RawSubMessage{}`
   by default, or rejected when `unknown_messages: :error` is passed.
@@ -45,14 +54,27 @@ defmodule FtDexParser do
   alias FtDexParser.{CrestHeader, Cursor, Error, Field, File, Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
+    ABAN,
     ABTP,
     ABTQ,
+    ACXP,
+    ACXQ,
+    AEAD,
+    AEAN,
+    ASCD,
+    ASCN,
+    ATMP,
+    ATMQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AVCA,
     FSRP,
     FSRQ,
+    HIAA,
+    HIDA,
+    HPIA,
     LCRP,
     LPPP,
     LRAP,
@@ -77,6 +99,22 @@ defmodule FtDexParser do
   @control_types ["ZHDR", "ZTLR"]
 
   @message_parsers %{
+    # CT0019 – Stock Deposit Certificates (Chapter 15.2)
+    "ASCN" => ASCN,
+    "ASCD" => ASCD,
+    # CT0028 – Buyer Accept (Chapter 15.3)
+    "ABAN" => ABAN,
+    # CT0036 – Linking Instruction (Chapter 15.4)
+    "ACXQ" => ACXQ,
+    "ACXP" => ACXP,
+    # CT0040 – Tolerance Match Transactions (Chapter 15.5)
+    "ATMQ" => ATMQ,
+    "ATMP" => ATMP,
+    # CT0067 – Receiving Agent Accept/Reject (Chapter 15.6)
+    "AEAN" => AEAN,
+    "AEAD" => AEAD,
+    # CT0205 – Tax Voucher Amend (Chapter 15.7)
+    "AVCA" => AVCA,
     # CT0018 – Register Update Requests (Chapter 21.2)
     "LRRA" => LRRA,
     "LRRQ" => LRRQ,
@@ -110,7 +148,11 @@ defmodule FtDexParser do
     "OFNP" => OFNP,
     "OFIQ" => OFIQ,
     "OAKP" => OAKP,
-    "ONKP" => ONKP
+    "ONKP" => ONKP,
+    # CT0009 – Investor Details (Chapter 27.2)
+    "HIDA" => HIDA,
+    "HIAA" => HIAA,
+    "HPIA" => HPIA
   }
 
   @type stream_item :: Header.t() | File.sub_message() | Trailer.t()

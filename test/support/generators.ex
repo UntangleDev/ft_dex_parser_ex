@@ -6,16 +6,29 @@ defmodule FtDexParser.Test.Generators do
   alias FtDexParser.{CrestHeader, Header, Money, Trailer, Types}
 
   alias FtDexParser.Messages.{
+    ABAN,
     ABTP,
     ABTQ,
+    ACXP,
+    ACXQ,
+    AEAD,
+    AEAN,
+    ASCD,
+    ASCN,
+    ATMP,
+    ATMQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AVCA,
     CT0018,
     CT0221,
     FSRP,
     FSRQ,
+    HIAA,
+    HIDA,
+    HPIA,
     LCRP,
     LPPP,
     LRAP,
@@ -37,6 +50,8 @@ defmodule FtDexParser.Test.Generators do
     ONKP
   }
 
+  alias FtDexParser.Messages.ABAN.Acceptance
+  alias FtDexParser.Messages.AEAD.Rejection
   alias FtDexParser.Messages.CT0018.{Certificate, Investor}
 
   @upper Enum.to_list(?A..?Z)
@@ -138,13 +153,40 @@ defmodule FtDexParser.Test.Generators do
     ":79:/ESRD/",
     ":79:/SUPD/",
     ":79:/NCPU/",
+    ":79:/IPII/",
+    ":79:/UPIF/",
+    ":79:/NSRN/",
+    ":79:/ILTI/",
+    ":79:/ICOP/",
+    ":79:/VOGC/",
+    ":79:/DSHN/",
+    ":79:/CTVB/",
+    ":79:/VHDG/",
+    ":79:/VSIR/",
+    ":79:/VGDP/",
+    ":79:/VTCD/",
+    ":79:/VWHT/",
+    ":79:/VWTR/",
+    ":79:/VTXR/",
+    ":79:/VNTT/",
+    ":79:/VSDP/",
+    ":79:/VCBF/",
+    ":79:/VNDP/",
+    ":79:/VCSA/",
+    ":79:/VCCF/",
+    ":79:/EBGD/",
+    ":79:/EBSD/",
+    ":79:/VSTP/",
+    ":79:/VCGA/",
     ":18A:",
     ":20:",
+    ":31C:",
     ":32B:",
     ":35A:",
     ":35B:",
     ":35E:",
     ":35F:",
+    ":36:",
     ":60B:",
     ":67A:",
     ":83C:"
@@ -153,6 +195,16 @@ defmodule FtDexParser.Test.Generators do
   @sub_types [
     "ZHDR",
     "ZTLR",
+    "ASCN",
+    "ASCD",
+    "ABAN",
+    "ACXQ",
+    "ACXP",
+    "ATMQ",
+    "ATMP",
+    "AEAN",
+    "AEAD",
+    "AVCA",
     "LRRA",
     "LRRQ",
     "LSDP",
@@ -180,6 +232,9 @@ defmodule FtDexParser.Test.Generators do
     "OFIQ",
     "OAKP",
     "ONKP",
+    "HIDA",
+    "HIAA",
+    "HPIA",
     "ATXP",
     "ADVN"
   ]
@@ -235,6 +290,7 @@ defmodule FtDexParser.Test.Generators do
 
   def max_y(max), do: ascii_string(@crest_y, 1, max)
   def max_upper_y(max), do: ascii_string(@crest_upper_y, 1, max)
+  def max_upper_w(max), do: ascii_string(@swift_upper, 1, max)
 
   def max_q(max) do
     filter(ascii_string(@swift_upper, 1, max), fn s ->
@@ -281,6 +337,34 @@ defmodule FtDexParser.Test.Generators do
 
       {false, {wire, dec, frac_len}} ->
         {wire, dec, frac_len, 1}
+    end)
+  end
+
+  def signed_money_gen do
+    map(tuple({fixed_a(3), signed_quantity_gen()}), fn {ccy, {amt_wire, dec, _, _}} ->
+      {ccy <> amt_wire, %Money{currency: ccy, amount: dec}}
+    end)
+  end
+
+  def fixed_decimal_gen(max_int, max_frac) do
+    bind(integer(1..max_int), fn int_len ->
+      bind(integer(0..max_frac), fn frac_len ->
+        tuple(
+          {ascii_string(@digits, int_len, int_len), ascii_string(@digits, frac_len, frac_len)}
+        )
+        |> map(fn {int_part, frac_part} ->
+          wire = int_part <> "," <> frac_part
+
+          dec =
+            if frac_part == "" do
+              Decimal.new(1, String.to_integer(int_part), 0)
+            else
+              Decimal.new(1, String.to_integer(int_part <> frac_part), -byte_size(frac_part))
+            end
+
+          {wire, dec, byte_size(frac_part)}
+        end)
+      end)
     end)
   end
 
@@ -408,6 +492,14 @@ defmodule FtDexParser.Test.Generators do
 
   def request_message_gen(item_number) do
     one_of([
+      ascn_gen(item_number),
+      ascd_gen(item_number),
+      aban_gen(item_number),
+      acxq_gen(item_number),
+      atmq_gen(item_number),
+      aean_gen(item_number),
+      aead_gen(item_number),
+      avca_gen(item_number),
       lrra_gen(item_number),
       lrrq_gen(item_number),
       mrsq_gen(item_number),
@@ -420,12 +512,17 @@ defmodule FtDexParser.Test.Generators do
       abtq_gen(item_number),
       fsrq_gen(item_number),
       oftq_gen(item_number),
-      ofiq_gen(item_number)
+      ofiq_gen(item_number),
+      hida_gen(item_number),
+      hiaa_gen(item_number),
+      hpia_gen(item_number)
     ])
   end
 
   def response_message_gen(item_number) do
     one_of([
+      acxp_gen(item_number),
+      atmp_gen(item_number),
       lppp_gen(item_number),
       lsdp_gen(item_number),
       lswp_gen(item_number),
@@ -1564,6 +1661,322 @@ defmodule FtDexParser.Test.Generators do
     end)
   end
 
+  defp hida_gen(item_number), do: investor_txn_gen("HIDA", HIDA, item_number)
+  defp hiaa_gen(item_number), do: investor_txn_gen("HIAA", HIAA, item_number)
+
+  defp investor_txn_gen(type, mod, item_number) do
+    fixed_list([
+      crest_header_gen(type, [1], :request, :required, item_number),
+      opt(max_an(16)),
+      opt(max_q(16)),
+      list_of(investor_gen(), min_length: 0, max_length: 4)
+    ])
+    |> map(fn [{h_lines, hdr}, itxn, ref, investors] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:opt, ":79:/ITXN/", :transaction_id, itxn},
+          {:opt, ":20:", :transaction_reference, ref}
+        ])
+
+      inv_lines = Enum.flat_map(investors, &elem(&1, 0)) ++ [":18A:#{length(investors)}"]
+      inv_structs = Enum.map(investors, &elem(&1, 1))
+
+      exp =
+        struct!(
+          mod,
+          attrs |> Map.put(:header, hdr) |> Map.put(:investor_details, inv_structs)
+        )
+
+      {h_lines ++ b_lines ++ inv_lines, exp}
+    end)
+  end
+
+  defp hpia_gen(item_number) do
+    fixed_list([
+      crest_header_gen("HPIA", [1], :request, :required, item_number),
+      opt(max_an(10)),
+      opt(max_upper_w(16)),
+      list_of(investor_gen(), min_length: 0, max_length: 4)
+    ])
+    |> map(fn [{h_lines, hdr}, ipii, upif, investors] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:opt, ":79:/IPII/", :proxy_instruction_id, ipii},
+          {:opt, ":79:/UPIF/", :proxy_instruction_reference, upif}
+        ])
+
+      inv_lines = Enum.flat_map(investors, &elem(&1, 0)) ++ [":18A:#{length(investors)}"]
+      inv_structs = Enum.map(investors, &elem(&1, 1))
+
+      exp =
+        struct!(
+          HPIA,
+          attrs |> Map.put(:header, hdr) |> Map.put(:investor_details, inv_structs)
+        )
+
+      {h_lines ++ b_lines ++ inv_lines, exp}
+    end)
+  end
+
+  defp ascn_gen(item_number), do: cert_msg_gen("ASCN", ASCN, item_number)
+  defp ascd_gen(item_number), do: cert_msg_gen("ASCD", ASCD, item_number)
+
+  defp cert_msg_gen(type, mod, item_number) do
+    fixed_list([
+      crest_header_gen(type, [1], :request, :required, item_number),
+      opt(max_an(16)),
+      opt(max_q(16)),
+      opt(max_x(12)),
+      opt(max_x(25))
+    ])
+    |> map(fn [{h_lines, hdr}, itxn, ref, cert, folio] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:opt, ":79:/ITXN/", :transaction_id, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:opt, ":35E:", :certificate_number, cert},
+          {:opt, ":35F:", :registrars_account_folio_number, folio}
+        ])
+
+      {h_lines ++ b_lines, struct!(mod, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp aban_gen(item_number) do
+    acc_gen =
+      tuple({
+        one_of([constant({"", nil}), map(max_an(16), &{&1, &1})]),
+        one_of([constant({"", nil}), map(max_upper_x(21), &{&1, &1})])
+      })
+      |> map(fn {{tw, t}, {nw, n}} ->
+        {[":79:/ITXN/#{tw}", ":79:/NSRN/#{nw}"],
+         %Acceptance{transaction_id: t, stock_deposit_reference: n}}
+      end)
+
+    map(
+      tuple({
+        crest_header_gen("ABAN", [2], :request, :required, item_number),
+        list_of(acc_gen, min_length: 1, max_length: 5)
+      }),
+      fn {{h_lines, hdr}, items} ->
+        lines = h_lines ++ Enum.flat_map(items, &elem(&1, 0)) ++ [":18A:#{length(items)}"]
+        {lines, %ABAN{header: hdr, acceptances: Enum.map(items, &elem(&1, 1))}}
+      end
+    )
+  end
+
+  defp acxq_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("ACXQ", [2], :request, :required, item_number),
+        max_an(16)
+      }),
+      fn {{h_lines, hdr}, link_id} ->
+        {h_lines ++ [":79:/ILTI/#{link_id}"], %ACXQ{header: hdr, link_id: link_id}}
+      end
+    )
+  end
+
+  defp acxp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("ACXP", [2], :response, :required, item_number),
+      max_an(16),
+      opt(max_q(16)),
+      ctxt_gen(),
+      max_an(16)
+    ])
+    |> map(fn [{h_lines, hdr}, itxn, ref, ctxt, link_id] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+          {:req, ":79:/ILTI/", :link_id, link_id, link_id}
+        ])
+
+      {h_lines ++ b_lines, struct!(ACXP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp atmq_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("ATMQ", [1], :request, :required, item_number),
+        opt(date_gen()),
+        opt(max_an(5))
+      }),
+      fn {{h_lines, hdr}, eisd, icop} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:opt_pair, ":79:/EISD/", :intended_settlement_date, eisd},
+            {:opt, ":79:/ICOP/", :counterparty_id, icop}
+          ])
+
+        {h_lines ++ b_lines, struct!(ATMQ, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp atmp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("ATMP", [1], :response, :required, item_number),
+      max_an(16),
+      max_q(16),
+      ctxt_gen(),
+      date_gen(),
+      opt(max_an(5)),
+      money_gen(),
+      money_gen()
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                ref,
+                ctxt,
+                {eisd_w, eisd},
+                icop,
+                {cons_w, cons},
+                {orig_w, orig}
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:req, ":20:", :transaction_reference, ref, ref},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+          {:req, ":79:/EISD/", :intended_settlement_date, eisd_w, eisd},
+          {:opt, ":79:/ICOP/", :counterparty_id, icop},
+          {:req, ":32B:", :consideration, cons_w, cons},
+          {:req, ":79:/VOGC/", :original_consideration, orig_w, orig}
+        ])
+
+      {h_lines ++ b_lines, struct!(ATMP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp aean_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("AEAN", [1], :request, :required, item_number),
+        list_of(max_an(16), min_length: 1, max_length: 5)
+      }),
+      fn {{h_lines, hdr}, ids} ->
+        lines = h_lines ++ Enum.map(ids, &":79:/ITXN/#{&1}") ++ [":18A:#{length(ids)}"]
+        {lines, %AEAN{header: hdr, transaction_ids: ids}}
+      end
+    )
+  end
+
+  defp aead_gen(item_number) do
+    rej_gen =
+      map(tuple({max_an(16), opt(max_x(60))}), fn
+        {id, nil} ->
+          {[":79:/ITXN/#{id}"], %Rejection{transaction_id: id, shared_note: nil}}
+
+        {id, note} ->
+          {[":79:/ITXN/#{id}", ":79:/DSHN/#{note}"],
+           %Rejection{transaction_id: id, shared_note: note}}
+      end)
+
+    map(
+      tuple({
+        crest_header_gen("AEAD", [1], :request, :required, item_number),
+        list_of(rej_gen, min_length: 1, max_length: 5)
+      }),
+      fn {{h_lines, hdr}, items} ->
+        lines = h_lines ++ Enum.flat_map(items, &elem(&1, 0)) ++ [":18A:#{length(items)}"]
+        {lines, %AEAD{header: hdr, rejections: Enum.map(items, &elem(&1, 1))}}
+      end
+    )
+  end
+
+  defp avca_gen(item_number) do
+    nullable_pair = fn gen ->
+      opt(frequency([{3, gen}, {1, constant({"", nil})}]))
+    end
+
+    dec_pair = map(decimal_gen(15), fn {w, d, _} -> {w, d} end)
+    rate_pair = map(fixed_decimal_gen(3, 2), fn {w, d, _} -> {w, d} end)
+
+    fixed_list([
+      crest_header_gen("AVCA", [1], :request, :required, item_number),
+      opt(max_an(16)),
+      opt(max_q(16)),
+      opt(date_gen()),
+      nullable_pair.(map(fixed_a(3), &{&1, &1})),
+      nullable_pair.(dec_pair),
+      opt(decimal_gen(15)),
+      opt(decimal_gen(15)),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(rate_pair),
+      nullable_pair.(rate_pair),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(date_gen()),
+      nullable_pair.(date_gen()),
+      nullable_pair.(money_gen()),
+      nullable_pair.(signed_money_gen())
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                ref,
+                pdate,
+                ctvb,
+                fx,
+                vhdg,
+                vsir,
+                vgdp,
+                vtcd,
+                vwht,
+                vwtr,
+                vtxr,
+                vntt,
+                vsdp,
+                vcbf,
+                vndp,
+                vcsa,
+                vccf,
+                ebgd,
+                ebsd,
+                vstp,
+                vcga
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:opt, ":79:/ITXN/", :transaction_id, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:opt_pair, ":31C:", :payment_date, pdate},
+          {:opt_pair, ":79:/CTVB/", :tax_voucher_base_currency, ctvb},
+          {:opt_pair, ":36:", :exchange_rate, fx},
+          {:opt_dec, ":79:/VHDG/", :holding_on_record_date, vhdg},
+          {:opt_dec, ":79:/VSIR/", :dividend_rate, vsir},
+          {:opt_pair, ":79:/VGDP/", :gross_dividend_payable, vgdp},
+          {:opt_pair, ":79:/VTCD/", :tax_credit_or_deducted, vtcd},
+          {:opt_pair, ":79:/VWHT/", :withholding_tax, vwht},
+          {:opt_pair, ":79:/VWTR/", :withholding_tax_rate, vwtr},
+          {:opt_pair, ":79:/VTXR/", :tax_rate, vtxr},
+          {:opt_pair, ":79:/VNTT/", :notional_tax, vntt},
+          {:opt_pair, ":79:/VSDP/", :scrip_drip_price, vsdp},
+          {:opt_pair, ":79:/VCBF/", :cash_brought_forward, vcbf},
+          {:opt_pair, ":79:/VNDP/", :notional_dividend_payable, vndp},
+          {:opt_pair, ":79:/VCSA/", :cost_of_shares_allotted, vcsa},
+          {:opt_pair, ":79:/VCCF/", :cash_carried_forward, vccf},
+          {:opt_pair, ":79:/EBGD/", :bargain_date, ebgd},
+          {:opt_pair, ":79:/EBSD/", :bargain_settlement_date, ebsd},
+          {:opt_pair, ":79:/VSTP/", :stamp_amount, vstp},
+          {:opt_pair, ":79:/VCGA/", :charge_amount, vcga}
+        ])
+
+      {h_lines ++ b_lines, struct!(AVCA, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
   defp certificate_gen do
     cert_gen = one_of([constant({"", nil}), map(max_x(12), &{&1, &1})])
     folio_gen = one_of([constant({"", nil}), map(max_x(25), &{&1, &1})])
@@ -1642,6 +2055,9 @@ defmodule FtDexParser.Test.Generators do
       constant("N26000,"),
       constant("N0,00"),
       constant("GBP55000,00"),
+      constant("GBPN12,50"),
+      constant("15,00"),
+      constant("20.00"),
       constant("20250917090000123456"),
       constant("        "),
       member_of(@sub_types),

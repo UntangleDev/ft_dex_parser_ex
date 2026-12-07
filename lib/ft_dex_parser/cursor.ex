@@ -245,6 +245,23 @@ defmodule FtDexParser.Cursor do
 
   defp scan_max_upper_y(_, _, _, _), do: :error
 
+  def max_upper_w(<<c, rest::binary>> = orig, max) when is_swift_upper(c) and max >= 1 do
+    scan_max_upper_w(rest, orig, max - 1, 1)
+  end
+
+  def max_upper_w(_, _), do: :error
+
+  defp scan_max_upper_w(<<"\r\n", rest::binary>>, orig, _rem, len) do
+    {:ok, binary_part(orig, 0, len), rest}
+  end
+
+  defp scan_max_upper_w(<<c, rest::binary>>, orig, rem, len)
+       when rem > 0 and is_swift_upper(c) do
+    scan_max_upper_w(rest, orig, rem - 1, len + 1)
+  end
+
+  defp scan_max_upper_w(_, _, _, _), do: :error
+
   def max_q(<<c, rest::binary>> = orig, max) when is_swift_upper(c) and c != ?/ and max >= 1 do
     scan_max_q(rest, orig, max - 1, 1, false)
   end
@@ -305,9 +322,37 @@ defmodule FtDexParser.Cursor do
 
   defp scan_dec_frac(_, _, _, _, _), do: :error
 
+  def fixed_decimal(<<c, rest::binary>>, max_int, max_frac)
+      when is_digit(c) and max_int >= 1 and max_frac >= 1 do
+    scan_fixed_dec_int(rest, max_int - 1, max_frac, c - ?0)
+  end
+
+  def fixed_decimal(_, _, _), do: :error
+
+  defp scan_fixed_dec_int(<<c, rest::binary>>, rem_int, max_frac, acc)
+       when rem_int > 0 and is_digit(c) do
+    scan_fixed_dec_int(rest, rem_int - 1, max_frac, acc * 10 + (c - ?0))
+  end
+
+  defp scan_fixed_dec_int(<<",", rest::binary>>, _rem_int, max_frac, acc) do
+    scan_dec_frac(rest, max_frac, acc, 0, 1)
+  end
+
+  defp scan_fixed_dec_int(_, _, _, _), do: :error
+
   def flag(<<"Y\r\n", rest::binary>>), do: {:ok, true, rest}
   def flag(<<"N\r\n", rest::binary>>), do: {:ok, false, rest}
   def flag(_), do: :error
+
+  def signed_amount(<<c1, c2, c3, after_ccy::binary>>)
+      when is_upper(c1) and is_upper(c2) and is_upper(c3) do
+    case signed_quantity(after_ccy) do
+      {:ok, amount, rest} -> {:ok, %Money{currency: <<c1, c2, c3>>, amount: amount}, rest}
+      :error -> :error
+    end
+  end
+
+  def signed_amount(_), do: :error
 
   def unsigned_amount(<<c1, c2, c3, after_ccy::binary>>)
       when is_upper(c1) and is_upper(c2) and is_upper(c3) do

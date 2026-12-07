@@ -20,14 +20,17 @@ defmodule FtDexParser.Types do
           | {:max_X, pos_integer()}
           | {:max_y, pos_integer()}
           | {:max_Y, pos_integer()}
+          | {:max_W, pos_integer()}
           | {:max_Q, pos_integer()}
           | {:decimal, pos_integer()}
+          | {:fixed_decimal, pos_integer(), pos_integer()}
           | :flag
           | :date
           | :time
           | :timestamp
           | :isin
           | :bic
+          | :signed_amount
           | :unsigned_amount
           | :signed_quantity
           | :response_split
@@ -179,6 +182,19 @@ defmodule FtDexParser.Types do
     end
   end
 
+  def parse(value, {:max_W, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST W characters, got #{inspect(value)}"}
+
+      not all_swift_upper?(value) ->
+        {:error, "contains characters outside CREST W character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
   def parse(value, {:max_Q, max}) when is_binary(value) do
     cond do
       byte_size(value) not in 1..max ->
@@ -200,6 +216,11 @@ defmodule FtDexParser.Types do
 
   def parse(value, {:decimal, max}) when is_binary(value) do
     parse_decimal(value, max)
+  end
+
+  def parse(value, {:fixed_decimal, max_int, max_frac})
+      when is_binary(value) and max_int >= 1 and max_frac >= 1 do
+    parse_fixed_decimal(value, max_int, max_frac)
   end
 
   def parse("Y", :flag), do: {:ok, true}
@@ -311,6 +332,23 @@ defmodule FtDexParser.Types do
     else
       {:error, "expected Type 5 BIC (4a2a2an[3an]), got #{inspect(value)}"}
     end
+  end
+
+  def parse(<<currency::binary-size(3), amount::binary>>, :signed_amount) do
+    with true <- all_upper?(currency),
+         {:ok, normalized} <- parse(amount, :signed_quantity) do
+      {:ok, %Money{currency: currency, amount: normalized}}
+    else
+      false ->
+        {:error, "expected 3-letter uppercase ISO 4217 currency code, got #{inspect(currency)}"}
+
+      {:error, reason} ->
+        {:error, "invalid amount in Type 1 field: #{reason}"}
+    end
+  end
+
+  def parse(value, :signed_amount) when is_binary(value) do
+    {:error, "expected Type 1 signed amount (3a[N]15d), got #{inspect(value)}"}
   end
 
   def parse(<<currency::binary-size(3), amount::binary>>, :unsigned_amount) do
@@ -427,6 +465,59 @@ defmodule FtDexParser.Types do
 
   defp parse_dec_frac(<<>>, acc, frac_len), do: {:ok, acc, frac_len}
   defp parse_dec_frac(_, _acc, _frac_len), do: :invalid_char
+
+  # Section 3.5.7.1(b) & 3.5.7.6: n,n where comma is additional to integer and fractional max lengths.
+  defp parse_fixed_decimal(value, max_int, max_frac) do
+    case parse_fixed_dec_int(value, 0, 0, max_int, max_frac) do
+      {:ok, coef, frac_len} ->
+        {:ok, Decimal.new(1, coef, -frac_len)}
+
+      :missing_comma ->
+        {:error,
+         "decimal #{max_int}n,#{max_frac}n must have 1..#{max_int} integer digits and a mandatory ',', got #{inspect(value)}"}
+
+      :int_too_long ->
+        {:error,
+         "expected at most #{max_int} integer digits in #{max_int}n,#{max_frac}n decimal, got #{inspect(value)}"}
+
+      :frac_too_long ->
+        {:error,
+         "expected at most #{max_frac} fractional digits in #{max_int}n,#{max_frac}n decimal, got #{inspect(value)}"}
+
+      :invalid_char ->
+        {:error,
+         "decimal #{max_int}n,#{max_frac}n must contain only digits and a single ',', got #{inspect(value)}"}
+    end
+  end
+
+  defp parse_fixed_dec_int(<<c, rest::binary>>, acc, int_len, max_int, max_frac)
+       when is_digit(c) do
+    if int_len < max_int do
+      parse_fixed_dec_int(rest, acc * 10 + (c - ?0), int_len + 1, max_int, max_frac)
+    else
+      :int_too_long
+    end
+  end
+
+  defp parse_fixed_dec_int(<<",", rest::binary>>, acc, int_len, _max_int, max_frac)
+       when int_len >= 1 do
+    parse_fixed_dec_frac(rest, acc, 0, max_frac)
+  end
+
+  defp parse_fixed_dec_int(<<",", _::binary>>, _acc, 0, _max_int, _max_frac), do: :missing_comma
+  defp parse_fixed_dec_int(<<>>, _acc, _int_len, _max_int, _max_frac), do: :missing_comma
+  defp parse_fixed_dec_int(_, _acc, _int_len, _max_int, _max_frac), do: :invalid_char
+
+  defp parse_fixed_dec_frac(<<c, rest::binary>>, acc, frac_len, max_frac) when is_digit(c) do
+    if frac_len < max_frac do
+      parse_fixed_dec_frac(rest, acc * 10 + (c - ?0), frac_len + 1, max_frac)
+    else
+      :frac_too_long
+    end
+  end
+
+  defp parse_fixed_dec_frac(<<>>, acc, frac_len, _max_frac), do: {:ok, acc, frac_len}
+  defp parse_fixed_dec_frac(_, _acc, _frac_len, _max_frac), do: :invalid_char
 
   defp parse_uint(<<c, rest::binary>>, acc) when is_digit(c) do
     parse_uint(rest, acc * 10 + (c - ?0))

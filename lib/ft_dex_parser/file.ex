@@ -7,14 +7,27 @@ defmodule FtDexParser.File do
   alias FtDexParser.{Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
+    ABAN,
     ABTP,
     ABTQ,
+    ACXP,
+    ACXQ,
+    AEAD,
+    AEAN,
+    ASCD,
+    ASCN,
+    ATMP,
+    ATMQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AVCA,
     FSRP,
     FSRQ,
+    HIAA,
+    HIDA,
+    HPIA,
     LCRP,
     LPPP,
     LRAP,
@@ -40,7 +53,17 @@ defmodule FtDexParser.File do
   defstruct [:header, :messages, :trailer]
 
   @type sub_message ::
-          LRRA.t()
+          ASCN.t()
+          | ASCD.t()
+          | ABAN.t()
+          | ACXQ.t()
+          | ACXP.t()
+          | ATMQ.t()
+          | ATMP.t()
+          | AEAN.t()
+          | AEAD.t()
+          | AVCA.t()
+          | LRRA.t()
           | LRRQ.t()
           | LSDP.t()
           | LSWP.t()
@@ -67,6 +90,9 @@ defmodule FtDexParser.File do
           | OFIQ.t()
           | OAKP.t()
           | ONKP.t()
+          | HIDA.t()
+          | HIAA.t()
+          | HPIA.t()
           | RawSubMessage.t()
 
   @type t :: %__MODULE__{

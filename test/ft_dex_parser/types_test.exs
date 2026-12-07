@@ -79,6 +79,16 @@ defmodule FtDexParser.TypesTest do
       assert {:error, _} = Types.parse("1", :flag)
     end
 
+    test "CREST W format (SWIFT uppercase, permits leading/trailing '/' and '//')" do
+      assert {:ok, "PROXYREF-01"} = Types.parse("PROXYREF-01", {:max_W, 16})
+      assert {:ok, "/REF//2025/"} = Types.parse("/REF//2025/", {:max_W, 16})
+      assert {:ok, "   "} = Types.parse("   ", {:max_W, 16})
+      assert {:error, _} = Types.parse("", {:max_W, 16})
+      assert {:error, _} = Types.parse("ref01", {:max_W, 16})
+      assert {:error, _} = Types.parse("REF_01", {:max_W, 16})
+      assert {:error, _} = Types.parse("12345678901234567", {:max_W, 16})
+    end
+
     test "CREST Q format (SWIFT uppercase, no leading/trailing '/' or '//')" do
       assert {:ok, "TRANSREF-01"} = Types.parse("TRANSREF-01", {:max_Q, 16})
       assert {:ok, "REF/2025:A+B"} = Types.parse("REF/2025:A+B", {:max_Q, 16})
@@ -116,6 +126,66 @@ defmodule FtDexParser.TypesTest do
       assert {:error, _} = Types.parse("10,00,00", {:decimal, 15})
       assert {:error, _} = Types.parse("N10,00", {:decimal, 15})
       assert {:error, _} = Types.parse("10.00", {:decimal, 15})
+    end
+
+    test "fixed decimal format n,n (3n,2n)" do
+      assert {:ok, d1} = Types.parse("20,", {:fixed_decimal, 3, 2})
+      assert d1 == Decimal.new("20")
+
+      assert {:ok, d2} = Types.parse("0,5", {:fixed_decimal, 3, 2})
+      assert d2 == Decimal.new("0.5")
+
+      assert {:ok, d3} = Types.parse("100,00", {:fixed_decimal, 3, 2})
+      assert d3 == Decimal.new("100.00")
+      assert Decimal.to_string(d3) == "100.00"
+
+      assert {:ok, d4} = Types.parse("007,25", {:fixed_decimal, 3, 2})
+      assert d4 == Decimal.new("7.25")
+
+      assert {:ok, d5} = Types.parse("999,99", {:fixed_decimal, 3, 2})
+      assert d5 == Decimal.new("999.99")
+
+      assert {:error, _} = Types.parse("", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse("1000,00", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse("20,123", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse("20", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse(",50", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse(",", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse("20.00", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse("N20,00", {:fixed_decimal, 3, 2})
+      assert {:error, _} = Types.parse("20,0,0", {:fixed_decimal, 3, 2})
+    end
+
+    test "Type 1 signed monetary amount (3a[N]15d)" do
+      assert {:ok, %Money{currency: "GBP", amount: pos}} =
+               Types.parse("GBP55000,00", :signed_amount)
+
+      assert pos == Decimal.new("55000.00")
+
+      assert {:ok, %Money{currency: "GBP", amount: neg}} =
+               Types.parse("GBPN55000,25", :signed_amount)
+
+      assert neg == Decimal.new("-55000.25")
+      assert neg.sign == -1
+
+      assert {:ok, %Money{currency: "EUR", amount: max_neg}} =
+               Types.parse("EURN12345678901234,", :signed_amount)
+
+      assert max_neg == Decimal.new("-12345678901234")
+
+      assert {:ok, %Money{currency: "USD", amount: neg_zero}} =
+               Types.parse("USDN0,00", :signed_amount)
+
+      assert neg_zero == Decimal.new(-1, 0, -2)
+
+      assert {:error, _} = Types.parse("EURN123456789012345,", :signed_amount)
+      assert {:error, _} = Types.parse("EUR123456789012345,", :signed_amount)
+      assert {:error, _} = Types.parse("gbp10,00", :signed_amount)
+      assert {:error, _} = Types.parse("GB10,00", :signed_amount)
+      assert {:error, _} = Types.parse("GBPN", :signed_amount)
+      assert {:error, _} = Types.parse("GBPN,50", :signed_amount)
+      assert {:error, _} = Types.parse("GBP-10,00", :signed_amount)
+      assert {:error, _} = Types.parse("GBP100", :signed_amount)
     end
 
     test "Type 2 unsigned monetary amount" do
@@ -235,6 +305,7 @@ defmodule FtDexParser.TypesTest do
             {:max_X, 10},
             {:max_y, 10},
             {:max_Y, 10},
+            {:max_W, 10},
             {:max_Q, 10},
             {:max_s, 10}
           ] do
@@ -260,6 +331,7 @@ defmodule FtDexParser.TypesTest do
         expected_q? =
           b in ?A..?Z or b in ?0..?9 or b in [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
 
+        assert match?({:ok, _}, Types.parse(s, {:max_W, 5})) == expected_q?
         assert match?({:ok, _}, Types.parse(s, {:max_Q, 5})) == expected_q?
       end
     end

@@ -1,7 +1,7 @@
 defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   @moduledoc """
-  Parametric field-by-field coverage across all 27 supported message types
-  (31 versioned templates across Chapter 21 and Chapter 26) plus every Annex A
+  Parametric field-by-field coverage across all 40 supported message types
+  (44 versioned templates across Chapters 15, 21, 26, and 27) plus every Annex A
   enum code.
   """
 
@@ -10,16 +10,29 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   alias FtDexParser.{CrestHeader, Error, Money, Types}
 
   alias FtDexParser.Messages.{
+    ABAN,
     ABTP,
     ABTQ,
+    ACXP,
+    ACXQ,
+    AEAD,
+    AEAN,
+    ASCD,
+    ASCN,
+    ATMP,
+    ATMQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AVCA,
     CT0018,
     CT0221,
     FSRP,
     FSRQ,
+    HIAA,
+    HIDA,
+    HPIA,
     LCRP,
     LPPP,
     LRAP,
@@ -676,6 +689,225 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
           {":79:/NCPU/", :cpu_pin, :required, "12345678", 12_345_678, "123456789"}
         ],
         tail: []
+      },
+      %{
+        mod: HIDA,
+        type: "HIDA",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "TXN0123456789ABC", "TXN0123456789ABC",
+           "TXN-1"},
+          {":20:", :transaction_reference, :optional, "REF-2025/01", "REF-2025/01", "/BAD"}
+        ],
+        tail: [":18A:0"]
+      },
+      %{
+        mod: HIAA,
+        type: "HIAA",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "TXN0123456789ABC", "TXN0123456789ABC",
+           "12345678901234567"},
+          {":20:", :transaction_reference, :optional, "UT-REF:01", "UT-REF:01", "REF//01"}
+        ],
+        tail: [":18A:0"]
+      },
+      %{
+        mod: HPIA,
+        type: "HPIA",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/IPII/", :proxy_instruction_id, :optional, "PROXY12345", "PROXY12345",
+           "PROXY123456"},
+          {":79:/UPIF/", :proxy_instruction_reference, :optional, "/PROXY//REF/01/",
+           "/PROXY//REF/01/", "proxy_ref"}
+        ],
+        tail: [":18A:0"]
+      },
+      %{
+        mod: ASCN,
+        type: "ASCN",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "DEP0123456789ABC", "DEP0123456789ABC",
+           "dep1"},
+          {":20:", :transaction_reference, :optional, "DEPREF-01", "DEPREF-01", "DEPREF/"},
+          {":35E:", :certificate_number, :optional, "CERT12345678", "CERT12345678",
+           "CERT123456789"},
+          {":35F:", :registrars_account_folio_number, :optional, "FOLIO-12345", "FOLIO-12345",
+           "   "}
+        ],
+        tail: []
+      },
+      %{
+        mod: ASCD,
+        type: "ASCD",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "DEP0123456789ABC", "DEP0123456789ABC",
+           "DEP-1"},
+          {":20:", :transaction_reference, :optional, "DEPREF-02", "DEPREF-02", "/DEPREF"},
+          {":35E:", :certificate_number, :optional, "CERT-99", "CERT-99", "bad|pipe"},
+          {":35F:", :registrars_account_folio_number, :optional, "FOLIO-99", "FOLIO-99",
+           String.duplicate("F", 26)}
+        ],
+        tail: []
+      },
+      %{
+        mod: ABAN,
+        type: "ABAN",
+        version: 2,
+        bad_version: 1,
+        direction: :request,
+        participant_id: :required,
+        fields: [],
+        tail: [":79:/ITXN/RES001", ":79:/NSRN/PRT01REF001", ":18A:1"]
+      },
+      %{
+        mod: ACXQ,
+        type: "ACXQ",
+        version: 2,
+        bad_version: 1,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ILTI/", :link_id, :required, "LINK0123456789AB", "LINK0123456789AB",
+           "LINK0123456789ABC"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ACXP,
+        type: "ACXP",
+        version: 2,
+        bad_version: 1,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :required, "TXN0123456789ABC", "TXN0123456789ABC",
+           "bad"},
+          {":20:", :transaction_reference, :optional, "LINKREF-1", "LINKREF-1", "LINK//1"},
+          {":79:/CTXT/", :transaction_type, :required, "DEL", "DEL", "ZZZ"},
+          {":79:/ILTI/", :link_id, :required, "LINK0123456789AB", "LINK0123456789AB", "LINK-1"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ATMQ,
+        type: "ATMQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/EISD/", :intended_settlement_date, :optional, date, date_val, "20250230"},
+          {":79:/ICOP/", :counterparty_id, :optional, "CPTY1", "CPTY1", "CPTY12"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ATMP,
+        type: "ATMP",
+        version: 1,
+        bad_version: 2,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :required, "TXN0123456789ABC", "TXN0123456789ABC",
+           "TXN-1"},
+          {":20:", :transaction_reference, :required, "TOLREF-1", "TOLREF-1", "/TOL"},
+          {":79:/CTXT/", :transaction_type, :required, "DEL", "DEL", "XXX"},
+          {":79:/EISD/", :intended_settlement_date, :required, date, date_val, "20251301"},
+          {":79:/ICOP/", :counterparty_id, :optional, "CPTY1", "CPTY1", "cpty1"},
+          {":32B:", :consideration, :required, "GBP1000,00",
+           %Money{currency: "GBP", amount: Decimal.new("1000.00")}, "GBPN1000,00"},
+          {":79:/VOGC/", :original_consideration, :required, "GBP1000,50",
+           %Money{currency: "GBP", amount: Decimal.new("1000.50")}, "GB1000,50"}
+        ],
+        tail: []
+      },
+      %{
+        mod: AEAN,
+        type: "AEAN",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [],
+        tail: [":79:/ITXN/AESN001", ":18A:1"]
+      },
+      %{
+        mod: AEAD,
+        type: "AEAD",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [],
+        tail: [":79:/ITXN/AESN001", ":79:/DSHN/Rejected", ":18A:1"]
+      },
+      %{
+        mod: AVCA,
+        type: "AVCA",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "PAY0123456789ABC", "PAY0123456789ABC",
+           "PAY-1"},
+          {":20:", :transaction_reference, :optional, "DIVREF-01", "DIVREF-01", "DIV//01"},
+          {":31C:", :payment_date, :optional, date, date_val, "20250931"},
+          {":79:/CTVB/", :tax_voucher_base_currency, :optional_nullable, "GBP", "GBP", "GB"},
+          {":36:", :exchange_rate, :optional_nullable, "1,1525", Decimal.new("1.1525"), "1.1525"},
+          {":79:/VHDG/", :holding_on_record_date, :optional, "25000,", Decimal.new("25000"),
+           "N100,"},
+          {":79:/VSIR/", :dividend_rate, :optional, "0,0525", Decimal.new("0.0525"), ",05"},
+          {":79:/VGDP/", :gross_dividend_payable, :optional_nullable, "GBP1312,50",
+           %Money{currency: "GBP", amount: Decimal.new("1312.50")}, "GBPN10,00"},
+          {":79:/VTCD/", :tax_credit_or_deducted, :optional_nullable, "GBP131,25",
+           %Money{currency: "GBP", amount: Decimal.new("131.25")}, "GBP131"},
+          {":79:/VWHT/", :withholding_tax, :optional_nullable, "GBP196,88",
+           %Money{currency: "GBP", amount: Decimal.new("196.88")}, "gbp1,00"},
+          {":79:/VWTR/", :withholding_tax_rate, :optional_nullable, "15,00", Decimal.new("15.00"),
+           "1000,00"},
+          {":79:/VTXR/", :tax_rate, :optional_nullable, "20,00", Decimal.new("20.00"), "20.00"},
+          {":79:/VNTT/", :notional_tax, :optional_nullable, "GBP50,00",
+           %Money{currency: "GBP", amount: Decimal.new("50.00")}, "GB50,00"},
+          {":79:/VSDP/", :scrip_drip_price, :optional_nullable, "GBP4,25",
+           %Money{currency: "GBP", amount: Decimal.new("4.25")}, "GBP4.25"},
+          {":79:/VCBF/", :cash_brought_forward, :optional_nullable, "GBP0,50",
+           %Money{currency: "GBP", amount: Decimal.new("0.50")}, "GBP,50"},
+          {":79:/VNDP/", :notional_dividend_payable, :optional_nullable, "GBP1312,50",
+           %Money{currency: "GBP", amount: Decimal.new("1312.50")}, "GBPN1,00"},
+          {":79:/VCSA/", :cost_of_shares_allotted, :optional_nullable, "GBP1309,00",
+           %Money{currency: "GBP", amount: Decimal.new("1309.00")}, "1309,00"},
+          {":79:/VCCF/", :cash_carried_forward, :optional_nullable, "GBP4,00",
+           %Money{currency: "GBP", amount: Decimal.new("4.00")}, "GBP"},
+          {":79:/EBGD/", :bargain_date, :optional_nullable, date, date_val, "20250230"},
+          {":79:/EBSD/", :bargain_settlement_date, :optional_nullable, date, date_val,
+           "20251301"},
+          {":79:/VSTP/", :stamp_amount, :optional_nullable, "GBP6,55",
+           %Money{currency: "GBP", amount: Decimal.new("6.55")}, "GBPN6,55"},
+          {":79:/VCGA/", :charge_amount, :optional_nullable, "GBPN12,50",
+           %Money{currency: "GBP", amount: Decimal.new("-12.50")}, "GBP-12,50"}
+        ],
+        tail: []
       }
     ]
   end
@@ -1030,7 +1262,7 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
              )
   end
 
-  test "every Annex A enum code is accepted across MODE, CRRS, CBDR, CBDS, CCLN, CIVT, and CTXT" do
+  test "every Annex A enum code is accepted across all supported enum tables" do
     for mode <- Map.keys(Types.modes()) do
       assert {:ok, ^mode} = Types.parse(mode, {:enum, {:fixed_a, 1}, Types.modes()})
     end

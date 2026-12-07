@@ -541,14 +541,22 @@ defmodule FtDexParser.Template.Compiler do
   defp scan_expr({:max_Y, max}, var),
     do: quote(do: Cursor.max_upper_y(unquote(var), unquote(max)))
 
+  defp scan_expr({:max_W, max}, var),
+    do: quote(do: Cursor.max_upper_w(unquote(var), unquote(max)))
+
   defp scan_expr({:max_Q, max}, var), do: quote(do: Cursor.max_q(unquote(var), unquote(max)))
   defp scan_expr({:decimal, max}, var), do: quote(do: Cursor.decimal(unquote(var), unquote(max)))
+
+  defp scan_expr({:fixed_decimal, max_int, max_frac}, var),
+    do: quote(do: Cursor.fixed_decimal(unquote(var), unquote(max_int), unquote(max_frac)))
+
   defp scan_expr(:flag, var), do: quote(do: Cursor.flag(unquote(var)))
   defp scan_expr(:date, var), do: quote(do: Cursor.date(unquote(var)))
   defp scan_expr(:time, var), do: quote(do: Cursor.time(unquote(var)))
   defp scan_expr(:timestamp, var), do: quote(do: Cursor.timestamp(unquote(var)))
   defp scan_expr(:isin, var), do: quote(do: Cursor.isin(unquote(var)))
   defp scan_expr(:bic, var), do: quote(do: Cursor.bic(unquote(var)))
+  defp scan_expr(:signed_amount, var), do: quote(do: Cursor.signed_amount(unquote(var)))
   defp scan_expr(:unsigned_amount, var), do: quote(do: Cursor.unsigned_amount(unquote(var)))
   defp scan_expr(:signed_quantity, var), do: quote(do: Cursor.signed_quantity(unquote(var)))
   defp scan_expr(:response_split, var), do: quote(do: Cursor.response_split(unquote(var)))

@@ -22,7 +22,8 @@ defmodule FtDexParser.Messages.CT0018 do
 
   defmodule Investor do
     @moduledoc """
-    Investor name and address occurrence within `LSDP` and `LSWP` (`CT0018`).
+    Investor name and address occurrence within `LSDP` and `LSWP` (`CT0018`) and
+    `HIDA`, `HIAA`, and `HPIA` (`CT0009`).
     """
 
     @enforce_keys [:investor_type, :name_investor, :address_line_1]

@@ -8,6 +8,13 @@ Currently implements:
 - Repeating-block template engine with `:18A:` block count verification (Chapter 4.3.1)
 - File envelope parsing and validation: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
 - Common CREST Header (`FtDexParser.CrestHeader`)
+- **Chapter 15 — Other Transaction Messages** (complete chapter):
+  - **Template `CT0019` — Stock Deposit Certificates** (Chapter 15.2): `ASCN` (v001), `ASCD` (v001)
+  - **Template `CT0028` — Buyer Accept** (Chapter 15.3): `ABAN` (v002, with repeating acceptance block)
+  - **Template `CT0036` — Linking Instruction** (Chapter 15.4): `ACXQ` (v002), `ACXP` (v002)
+  - **Template `CT0040` — Tolerance Match Transactions** (Chapter 15.5): `ATMQ` (v001), `ATMP` (v001)
+  - **Template `CT0067` — Receiving Agent Accept/Reject** (Chapter 15.6): `AEAN` (v001), `AEAD` (v001, with repeating transaction/rejection blocks)
+  - **Template `CT0205` — Tax Voucher Amend** (Chapter 15.7): `AVCA` (v001)
 - **Chapter 21 — Registrar Messages** (complete chapter):
   - **Template `CT0018` — Register Update Requests** (Chapter 21.2):
     - `LRRA` (v001) — RUR Action Response
@@ -44,7 +51,11 @@ Currently implements:
   - `OFIQ` (v001) — File Transfer Item Request
   - `OAKP` (v001) — File Transfer Item Ack Response
   - `ONKP` (v001) — File Transfer Item Nak Response
-- Exact `Decimal` values for unsigned/signed quantities (including Type 3 `[N]15d`), unit breakdowns, certificate shapes, and `%FtDexParser.Money{}` amounts (preserving wire scale)
+- **Chapter 27 — Investor Details** (complete chapter, **Template `CT0009`**):
+  - `HIDA` (v001) — Investor Details Amend (0+ repeating investor blocks)
+  - `HIAA` (v001) — Investor Accept (0+ repeating investor blocks)
+  - `HPIA` (v001) — Proxy Instruction Investor Details Amend Request (0+ repeating investor blocks)
+- Exact `Decimal` values for unsigned/signed quantities (`zd`, `n,n`, Type 3 `[N]15d`), unit breakdowns, certificate shapes, and unsigned/signed `%FtDexParser.Money{}` amounts (Type 1 & Type 2, preserving wire scale)
 - Fallback `%FtDexParser.RawSubMessage{}` preservation for other message types
 
 ## Usage

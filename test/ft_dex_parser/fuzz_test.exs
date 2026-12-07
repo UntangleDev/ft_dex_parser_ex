@@ -33,17 +33,22 @@ defmodule FtDexParser.FuzzTest do
     {:max_an, 20},
     {:max_s, 8},
     {:max_x, 20},
+    {:max_x, 200},
     {:max_X, 10},
+    {:max_X, 21},
     {:max_y, 35},
     {:max_Y, 8},
+    {:max_W, 16},
     {:max_Q, 16},
     {:decimal, 15},
+    {:fixed_decimal, 3, 2},
     :flag,
     :date,
     :time,
     :timestamp,
     :isin,
     :bic,
+    :signed_amount,
     :unsigned_amount,
     :signed_quantity,
     :response_split,
@@ -124,6 +129,21 @@ defmodule FtDexParser.FuzzTest do
       assert parsed.exp == -frac_len
       assert parsed.sign == sign
       assert {:ok, ^expected, "TAIL"} = Cursor.signed_quantity(wire <> "\r\nTAIL")
+    end
+  end
+
+  property "valid fixed decimals (3n,2n) and Type 1 signed amounts round-trip identically in Types and Cursor" do
+    check all(
+            {rate_wire, rate_exp, rate_frac} <- Gen.fixed_decimal_gen(3, 2),
+            {amt_wire, amt_exp} <- Gen.signed_money_gen(),
+            max_runs: @runs * 2
+          ) do
+      assert {:ok, ^rate_exp} = Types.parse(rate_wire, {:fixed_decimal, 3, 2})
+      assert rate_exp.exp == -rate_frac
+      assert {:ok, ^rate_exp, "TAIL"} = Cursor.fixed_decimal(rate_wire <> "\r\nTAIL", 3, 2)
+
+      assert {:ok, ^amt_exp} = Types.parse(amt_wire, :signed_amount)
+      assert {:ok, ^amt_exp, "TAIL"} = Cursor.signed_amount(amt_wire <> "\r\nTAIL")
     end
   end
 
