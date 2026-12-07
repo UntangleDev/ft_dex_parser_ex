@@ -8,16 +8,35 @@ Currently implements:
 - Repeating-block template engine with `:18A:` block count verification (Chapter 4.3.1)
 - File envelope parsing and validation: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
 - Common CREST Header (`FtDexParser.CrestHeader`)
-- **Template `CT0018` — Register Update Requests** (Chapter 21.2):
-  - `LRRA` (v001) — RUR Action Response
-  - `LRRQ` (v001, v002) — RUR Request
-  - `LSDP` (v001) — RUR Stock Deposit Response (with certificate, shape, and investor repeating blocks)
-  - `LSWP` (v001) — RUR Stock Withdrawal Response (with shape and investor repeating blocks)
-  - `LPPP` (v001, v002) — RUR Participant to Participant Response
-  - `LCRP` (v001) — Optimisation Control Record Response
-  - `LRAP` (v001) — RUR Receiving Agent Response
-  - `LSTP` (v001) — RUR Strip and Reconstitution Response
-  - `LSRP` (v001) — Strips Control Record Response
+- **Chapter 21 — Registrar Messages** (complete chapter):
+  - **Template `CT0018` — Register Update Requests** (Chapter 21.2):
+    - `LRRA` (v001) — RUR Action Response
+    - `LRRQ` (v001, v002) — RUR Request
+    - `LSDP` (v001) — RUR Stock Deposit Response (with certificate, shape, and investor repeating blocks)
+    - `LSWP` (v001) — RUR Stock Withdrawal Response (with shape and investor repeating blocks)
+    - `LPPP` (v001, v002) — RUR Participant to Participant Response
+    - `LCRP` (v001) — Optimisation Control Record Response
+    - `LRAP` (v001) — RUR Receiving Agent Response
+    - `LSTP` (v001) — RUR Strip and Reconstitution Response
+    - `LSRP` (v001) — Strips Control Record Response
+  - **Template `CT0021` — Register Reconciliation** (Chapter 21.3):
+    - `MRSQ` (v001) — Register Reconciliation Security
+    - `MRAQ` (v001, v002) — Register Reconciliation Stock Account
+    - `MRCQ` (v001, v002) — Register Reconciliation Stock Account Changes
+    - `MRXQ` (v001) — Register Reconciliation Stock Account Intra Day
+  - **Template `CT0220` — Registrar Control Total Maintenance** (Chapter 21.4):
+    - `AUBN` (v001) — Registrar Control Total Input
+    - `AUBD` (v001) — Registrar Control Total Delete
+  - **Template `CT0221` — Registrar Control Batch Details** (Chapter 21.5):
+    - `AUBQ` (v001) — Registrar Control Batch Retrieve Request
+    - `AUBP` (v001) — Registrar Control Batch Retrieve Response
+  - **Template `CT0222` — Registrar Batch Transaction Details** (Chapter 21.6):
+    - `ABTQ` (v001) — Registrar Batch Transaction Retrieve Request
+    - `ABTP` (v001) — Registrar Batch Transaction Retrieve Response
+  - **Template `CT0226` — Security Reconciliation Request** (Chapter 21.7):
+    - `FSRQ` (v001) — Security Reconciliation Request
+  - **Template `CT0227` — Security Reconciliation Response** (Chapter 21.8):
+    - `FSRP` (v001) — Security Reconciliation Response
 - **Template `CT0015` — Status Requests / File-Ack Messages** (Chapter 26.2):
   - `OFTQ` (v001) — File Transfer Request
   - `OFTP` (v001) — File Transfer Ack Response
@@ -25,7 +44,7 @@ Currently implements:
   - `OFIQ` (v001) — File Transfer Item Request
   - `OAKP` (v001) — File Transfer Item Ack Response
   - `ONKP` (v001) — File Transfer Item Nak Response
-- Exact `Decimal` values for quantities, unit breakdowns, certificate shapes, and `%FtDexParser.Money{}` amounts (preserving wire scale)
+- Exact `Decimal` values for unsigned/signed quantities (including Type 3 `[N]15d`), unit breakdowns, certificate shapes, and `%FtDexParser.Money{}` amounts (preserving wire scale)
 - Fallback `%FtDexParser.RawSubMessage{}` preservation for other message types
 
 ## Usage

@@ -29,6 +29,7 @@ defmodule FtDexParser.Types do
           | :isin
           | :bic
           | :unsigned_amount
+          | :signed_quantity
           | :response_split
           | :sequence_number
           | {:enum, spec(), %{String.t() => String.t()}}
@@ -329,6 +330,20 @@ defmodule FtDexParser.Types do
     {:error, "expected Type 2 unsigned amount (3a15d), got #{inspect(value)}"}
   end
 
+  def parse(<<"N", rest::binary>>, :signed_quantity) do
+    case parse_decimal(rest, 15, -1) do
+      {:ok, dec} -> {:ok, dec}
+      {:error, reason} -> {:error, "invalid Type 3 signed quantity: #{reason}"}
+    end
+  end
+
+  def parse(value, :signed_quantity) when is_binary(value) do
+    case parse_decimal(value, 15, 1) do
+      {:ok, dec} -> {:ok, dec}
+      {:error, reason} -> {:error, "invalid Type 3 signed quantity: #{reason}"}
+    end
+  end
+
   def parse(<<s1, s2, s3, code>>, :response_split)
       when is_digit(s1) and is_digit(s2) and is_digit(s3) and code in [?0, ?1] do
     n = (s1 - ?0) * 100 + (s2 - ?0) * 10 + (s3 - ?0)
@@ -374,7 +389,7 @@ defmodule FtDexParser.Types do
   end
 
   # Section 3.5.7: zd where max includes the mandatory decimal comma.
-  defp parse_decimal(value, max) do
+  defp parse_decimal(value, max, sign \\ 1) do
     size = byte_size(value)
 
     if size < 2 or size > max do
@@ -382,7 +397,7 @@ defmodule FtDexParser.Types do
     else
       case parse_dec_int(value, 0, false) do
         {:ok, coef, frac_len} ->
-          {:ok, Decimal.new(1, coef, -frac_len)}
+          {:ok, Decimal.new(sign, coef, -frac_len)}
 
         :missing_comma ->
           {:error,

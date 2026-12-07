@@ -550,6 +550,7 @@ defmodule FtDexParser.Template.Compiler do
   defp scan_expr(:isin, var), do: quote(do: Cursor.isin(unquote(var)))
   defp scan_expr(:bic, var), do: quote(do: Cursor.bic(unquote(var)))
   defp scan_expr(:unsigned_amount, var), do: quote(do: Cursor.unsigned_amount(unquote(var)))
+  defp scan_expr(:signed_quantity, var), do: quote(do: Cursor.signed_quantity(unquote(var)))
   defp scan_expr(:response_split, var), do: quote(do: Cursor.response_split(unquote(var)))
   defp scan_expr(:sequence_number, var), do: quote(do: Cursor.sequence_number(unquote(var)))
 

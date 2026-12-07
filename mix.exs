@@ -77,6 +77,25 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.LSTP,
           FtDexParser.Messages.LSRP
         ],
+        "CT0021 – Register Reconciliation": [
+          FtDexParser.Messages.MRSQ,
+          FtDexParser.Messages.MRAQ,
+          FtDexParser.Messages.MRCQ,
+          FtDexParser.Messages.MRXQ
+        ],
+        "CT0220–CT0222 – Registrar Control Totals": [
+          FtDexParser.Messages.AUBN,
+          FtDexParser.Messages.AUBD,
+          FtDexParser.Messages.CT0221,
+          FtDexParser.Messages.AUBQ,
+          FtDexParser.Messages.AUBP,
+          FtDexParser.Messages.ABTQ,
+          FtDexParser.Messages.ABTP
+        ],
+        "CT0226–CT0227 – Security Reconciliation": [
+          FtDexParser.Messages.FSRQ,
+          FtDexParser.Messages.FSRP
+        ],
         "CT0015 – Status & File-Ack": [
           FtDexParser.Messages.OFTQ,
           FtDexParser.Messages.OFTP,

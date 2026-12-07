@@ -1,7 +1,8 @@
 defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   @moduledoc """
-  Parametric field-by-field coverage across all 15 supported CT0018 and CT0015
-  message types (17 versioned templates) plus every Annex A enum code.
+  Parametric field-by-field coverage across all 27 supported message types
+  (31 versioned templates across Chapter 21 and Chapter 26) plus every Annex A
+  enum code.
   """
 
   use ExUnit.Case, async: true
@@ -9,7 +10,16 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   alias FtDexParser.{CrestHeader, Error, Money, Types}
 
   alias FtDexParser.Messages.{
+    ABTP,
+    ABTQ,
+    AUBD,
+    AUBN,
+    AUBP,
+    AUBQ,
     CT0018,
+    CT0221,
+    FSRP,
+    FSRQ,
     LCRP,
     LPPP,
     LRAP,
@@ -19,6 +29,10 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
     LSRP,
     LSTP,
     LSWP,
+    MRAQ,
+    MRCQ,
+    MRSQ,
+    MRXQ,
     OAKP,
     OFIQ,
     OFNP,
@@ -408,6 +422,260 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
           {":18A:", :block_count, :optional, "99", 99, "100"}
         ],
         tail: []
+      },
+      %{
+        mod: MRSQ,
+        type: "MRSQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "GB0010020041"},
+          {":67A:", :balance_date, :required, date, date_val, "20250230"},
+          {":60B:", :balance, :required, "N123456789012,34", Decimal.new("-123456789012.34"),
+           "-100,"}
+        ],
+        tail: []
+      },
+      %{
+        mod: MRAQ,
+        type: "MRAQ",
+        version: 1,
+        bad_version: 3,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN BAD"},
+          {":67A:", :balance_date, :required, date, date_val, "20251301"},
+          {":60B:", :balance, :optional, "5000,25", Decimal.new("5000.25"), "5000"},
+          {":79:/IPRT/", :participant_id, :optional, "PRT01", "PRT01", "PRT012"},
+          {":83C:", :account_id, :optional_nullable, "ACCT0001", "ACCT0001", "BAD ACCT"},
+          {":79:/FLRM/", :last_reconciliation_message, :optional, "Y", true, "X"}
+        ],
+        tail: []
+      },
+      %{
+        mod: MRAQ,
+        type: "MRAQ",
+        version: 2,
+        bad_version: 3,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN BAD"},
+          {":67A:", :balance_date, :required, date, date_val, "20251301"},
+          {":60B:", :balance, :optional, "5000,25", Decimal.new("5000.25"), "N"},
+          {":79:/IPRT/", :participant_id, :optional, "PRT01", "PRT01", "prt01"},
+          {":83C:", :account_id, :optional_nullable, "        ", "        ", "123456789"},
+          {":79:/FLRM/", :last_reconciliation_message, :optional, "N", false, "1"},
+          {":79:/VG1B/", :group_1_balance, :optional, "3000,00", Decimal.new("3000.00"), "N,5"},
+          {":79:/VG2B/", :group_2_balance, :optional, "N2000,25", Decimal.new("-2000.25"),
+           "N123456789012345,"}
+        ],
+        tail: []
+      },
+      %{
+        mod: MRCQ,
+        type: "MRCQ",
+        version: 1,
+        bad_version: 3,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN BAD"},
+          {":67A:", :balance_date, :required, date, date_val, "2025091"},
+          {":60B:", :balance, :optional, "N500,", Decimal.new("-500"), "NN500,"},
+          {":79:/IPRT/", :participant_id, :optional, "MEM01", "MEM01", "MEM-1"},
+          {":83C:", :account_id, :optional_nullable, "ACC1", "ACC1", "acc1"},
+          {":79:/FLRM/", :last_reconciliation_message, :optional, "Y", true, "y"}
+        ],
+        tail: []
+      },
+      %{
+        mod: MRCQ,
+        type: "MRCQ",
+        version: 2,
+        bad_version: 3,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN BAD"},
+          {":67A:", :balance_date, :required, date, date_val, "2025091"},
+          {":60B:", :balance, :optional, "1000,50", Decimal.new("1000.50"), "1000.50"},
+          {":79:/IPRT/", :participant_id, :optional, "MEM01", "MEM01", "123456"},
+          {":83C:", :account_id, :optional_nullable, "ACC1", "ACC1", "A B"},
+          {":79:/FLRM/", :last_reconciliation_message, :optional, "N", false, "Z"},
+          {":79:/VG1B/", :group_1_balance, :optional, "600,25", Decimal.new("600.25"), "-600,25"},
+          {":79:/VG2B/", :group_2_balance, :optional, "400,25", Decimal.new("400.25"), "400"}
+        ],
+        tail: []
+      },
+      %{
+        mod: MRXQ,
+        type: "MRXQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN BAD"},
+          {":67A:", :balance_date, :required, date, date_val, "20250931"},
+          {":60B:", :balance, :optional, "0,", Decimal.new("0"), ","},
+          {":79:/IPRT/", :participant_id, :optional, "PRT99", "PRT99", "PRT999"},
+          {":83C:", :account_id, :optional_nullable, "INTRA01", "INTRA01", "INTRA 01"},
+          {":79:/FLRM/", :last_reconciliation_message, :optional, "Y", true, "YES"}
+        ],
+        tail: []
+      },
+      %{
+        mod: AUBN,
+        type: "AUBN",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/IRGS/", :registrar_id, :required, "REG01", "REG01", "REG012"},
+          {":79:/IRBI/", :reg_batch_id, :required, "BATCH123456789012345", "BATCH123456789012345",
+           "BATCH1234567890123456"},
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "GB0010020041"},
+          {":79:/EISD/", :intended_settlement_date, :required, date, date_val, "20250229"},
+          {":79:/NRCN/", :reg_control_number_regs, :required, "99999999", 99_999_999,
+           "100000000"},
+          {":79:/VRCQ/", :reg_control_quantity, :required, "123456789012,34",
+           Decimal.new("123456789012.34"), "N100,"}
+        ],
+        tail: []
+      },
+      %{
+        mod: AUBD,
+        type: "AUBD",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/IRGS/", :registrar_id, :required, "REG01", "REG01", "reg01"},
+          {":79:/IRBI/", :reg_batch_id, :required, "BATCH01", "BATCH01", "BATCH-01"},
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN bad000000001"},
+          {":79:/EISD/", :intended_settlement_date, :required, date, date_val, "20259901"}
+        ],
+        tail: []
+      },
+      %{
+        mod: AUBQ,
+        type: "AUBQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/EISD/", :intended_settlement_date, :optional, date, date_val, "bad"},
+          {":79:/CRBS/", :reg_batch_status, :optional, "A", "A", "E"}
+        ],
+        tail: []
+      },
+      %{
+        mod: AUBP,
+        type: "AUBP",
+        version: 1,
+        bad_version: 2,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/IRBI/", :reg_batch_id, :required, "BATCH123456789012345", "BATCH123456789012345",
+           "BATCH-1"},
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN SHORT"},
+          {":79:/EISD/", :intended_settlement_date, :required, date, date_val, "2025091"},
+          {":79:/CRBS/", :reg_batch_status, :required, "Z", "Z", "X"},
+          {":79:/NRCN/", :reg_control_number_regs, :required, "50", 50, "123456789"},
+          {":79:/VRCQ/", :reg_control_quantity, :required, "10000,00", Decimal.new("10000.00"),
+           "10000"},
+          {":79:/NRTR/", :reg_total_number_received, :required, "0", 0, "123456789"},
+          {":79:/VRQR/", :reg_total_quantity_received, :required, "0,00", Decimal.new("0.00"),
+           "N1,"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ABTQ,
+        type: "ABTQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/IRBI/", :reg_batch_id, :optional, "BATCH01", "BATCH01", "batch01"},
+          {":35B:", :isin, :optional, "ISIN GB0010020041", "GB0010020041", "ISIN 123"},
+          {":79:/EISD/", :intended_settlement_date, :optional, date, date_val, "20250230"},
+          {":79:/ITXN/", :transaction_id, :optional, "TXN0123456789ABC", "TXN0123456789ABC",
+           "TXN0123456789ABCD"},
+          {":20:", :transaction_reference, :optional, "REF-2025/01", "REF-2025/01", "REF//01"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ABTP,
+        type: "ABTP",
+        version: 1,
+        bad_version: 2,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/IRBI/", :reg_batch_id, :required, "BATCH01", "BATCH01", "123456789012345678901"},
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "GB0010020041"},
+          {":79:/EISD/", :intended_settlement_date, :required, date, date_val, "20251301"},
+          {":79:/ITXN/", :transaction_id, :required, "TXN0123456789ABC", "TXN0123456789ABC",
+           "TXN-1"},
+          {":20:", :transaction_reference, :optional, "REF+01(A)", "REF+01(A)", "/BAD"},
+          {":35A:", :quantity, :required, "750,5", Decimal.new("750.5"), "N750,5"},
+          {":79:/CTXS/", :transaction_status, :required, "I", "I", "L"}
+        ],
+        tail: []
+      },
+      %{
+        mod: FSRQ,
+        type: "FSRQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ESEL/", :selection_date, :required, date, date_val, "20250931"},
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN bad"}
+        ],
+        tail: []
+      },
+      %{
+        mod: FSRP,
+        type: "FSRP",
+        version: 1,
+        bad_version: 2,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "ISIN BAD"},
+          {":79:/IRGS/", :registrar_id, :required, "REG01", "REG01", "REG012"},
+          {":79:/CSCS/", :security_status, :required, "E", "E", "A"},
+          {":60B:", :balance, :required, "N999999,99", Decimal.new("-999999.99"), "-999,"},
+          {":79:/CSRE/", :reconciliation_status, :required, "R", "R", "P"},
+          {":79:/FROV/", :recon_override, :required, "N", false, "X"},
+          {":79:/CBAS/", :balance_recon_status, :required, "P", "P", "Q"},
+          {":79:/SBRC/", :balance_reconciliation_timestamp, :required, ts, ts_val, "20250917"},
+          {":79:/CARS/", :account_recon_status, :required, "R", "R", "Q"},
+          {":79:/SARC/", :account_reconciliation_timestamp, :required, ts, ts_val, "bad"},
+          {":79:/CFUS/", :full_recon_status, :required, "Q", "Q", "Z"},
+          {":79:/SFRC/", :full_reconciliation_timestamp, :required, ts, ts_val,
+           "2025091709000012345"},
+          {":79:/CIRS/", :intra_day_recon_status, :required, "F", "F", "Q"},
+          {":79:/SIDT/", :intra_day_recon_timestamp, :required, ts, ts_val,
+           "20251317090000123456"},
+          {":79:/ESRD/", :security_reconciliation_date, :required, date, date_val, "20250230"},
+          {":79:/SUPD/", :update_timestamp, :required, ts, ts_val, "20250917250000000000"},
+          {":79:/NCPU/", :cpu_pin, :required, "12345678", 12_345_678, "123456789"}
+        ],
+        tail: []
       }
     ]
   end
@@ -583,6 +851,20 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
 
     for {pos, line, label} <- v2_insertions do
       raw = crlf(hdr ++ List.insert_at(base, pos, line))
+
+      assert {:error, %Error{reason: :unexpected_field, field: ^label}} =
+               FtDexParser.parse_sub_message(raw)
+    end
+  end
+
+  test "MRAQ and MRCQ v001 reject v002-only group balance fields individually" do
+    for type <- ["MRAQ", "MRCQ"],
+        {line, label} <- [{":79:/VG1B/50,", ":79:/VG1B/"}, {":79:/VG2B/50,", ":79:/VG2B/"}] do
+      raw =
+        crlf(
+          header_lines(type, 1, :request, :required) ++
+            [":35B:ISIN GB0010020041", ":67A:20250917", line]
+        )
 
       assert {:error, %Error{reason: :unexpected_field, field: ^label}} =
                FtDexParser.parse_sub_message(raw)
@@ -851,6 +1133,68 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
                 investor_details: [%Investor{investor_type: ^inv_type}]
               }} =
                FtDexParser.parse_sub_message(raw)
+    end
+
+    for status <- Map.keys(CT0221.reg_batch_statuses()) do
+      raw = crlf(header_lines("AUBQ", 1, :request, :required) ++ [":79:/CRBS/#{status}"])
+      assert {:ok, %AUBQ{reg_batch_status: ^status}} = FtDexParser.parse_sub_message(raw)
+    end
+
+    for status <- Map.keys(ABTP.transaction_statuses()) do
+      raw =
+        crlf(
+          header_lines("ABTP", 1, :response, :required) ++
+            [
+              ":79:/IRBI/B1",
+              ":35B:ISIN GB0010020041",
+              ":79:/EISD/20250917",
+              ":79:/ITXN/T1",
+              ":35A:1,",
+              ":79:/CTXS/#{status}"
+            ]
+        )
+
+      assert {:ok, %ABTP{transaction_status: ^status}} = FtDexParser.parse_sub_message(raw)
+    end
+
+    fsrp_base =
+      header_lines("FSRP", 1, :response, :required) ++
+        [
+          ":35B:ISIN GB0010020041",
+          ":79:/IRGS/REG01",
+          ":79:/CSCS/E",
+          ":60B:1,",
+          ":79:/CSRE/R",
+          ":79:/FROV/N",
+          ":79:/CBAS/P",
+          ":79:/SBRC/20250917090000000000",
+          ":79:/CARS/P",
+          ":79:/SARC/20250917090000000000",
+          ":79:/CFUS/P",
+          ":79:/SFRC/20250917090000000000",
+          ":79:/CIRS/P",
+          ":79:/SIDT/20250917090000000000",
+          ":79:/ESRD/20250924",
+          ":79:/SUPD/20250917090000000000",
+          ":79:/NCPU/1"
+        ]
+
+    for {prefix, attr, codes} <- [
+          {":79:/CSCS/", :security_status, Map.keys(FSRP.security_statuses())},
+          {":79:/CSRE/", :reconciliation_status, Map.keys(FSRP.reconciliation_statuses())},
+          {":79:/CBAS/", :balance_recon_status, Map.keys(FSRP.balance_recon_statuses())},
+          {":79:/CARS/", :account_recon_status, Map.keys(FSRP.account_recon_statuses())},
+          {":79:/CFUS/", :full_recon_status, Map.keys(FSRP.full_recon_statuses())},
+          {":79:/CIRS/", :intra_day_recon_status, Map.keys(FSRP.intra_day_recon_statuses())}
+        ],
+        code <- codes do
+      lines =
+        Enum.map(fsrp_base, fn line ->
+          if String.starts_with?(line, prefix), do: prefix <> code, else: line
+        end)
+
+      assert {:ok, %FSRP{} = msg} = FtDexParser.parse_sub_message(crlf(lines))
+      assert Map.fetch!(msg, attr) == code
     end
   end
 end

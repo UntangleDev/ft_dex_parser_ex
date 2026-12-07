@@ -6,7 +6,16 @@ defmodule FtDexParser.Test.Generators do
   alias FtDexParser.{CrestHeader, Header, Money, Trailer, Types}
 
   alias FtDexParser.Messages.{
+    ABTP,
+    ABTQ,
+    AUBD,
+    AUBN,
+    AUBP,
+    AUBQ,
     CT0018,
+    CT0221,
+    FSRP,
+    FSRQ,
     LCRP,
     LPPP,
     LRAP,
@@ -16,6 +25,10 @@ defmodule FtDexParser.Test.Generators do
     LSRP,
     LSTP,
     LSWP,
+    MRAQ,
+    MRCQ,
+    MRSQ,
+    MRXQ,
     OAKP,
     OFIQ,
     OFNP,
@@ -97,13 +110,44 @@ defmodule FtDexParser.Test.Generators do
     ":79:/ALN5/",
     ":79:/APCD/",
     ":79:/ACTY/",
+    ":79:/IPRT/",
+    ":79:/FLRM/",
+    ":79:/VG1B/",
+    ":79:/VG2B/",
+    ":79:/IRGS/",
+    ":79:/IRBI/",
+    ":79:/EISD/",
+    ":79:/NRCN/",
+    ":79:/VRCQ/",
+    ":79:/CRBS/",
+    ":79:/NRTR/",
+    ":79:/VRQR/",
+    ":79:/CTXS/",
+    ":79:/ESEL/",
+    ":79:/CSCS/",
+    ":79:/CSRE/",
+    ":79:/FROV/",
+    ":79:/CBAS/",
+    ":79:/SBRC/",
+    ":79:/CARS/",
+    ":79:/SARC/",
+    ":79:/CFUS/",
+    ":79:/SFRC/",
+    ":79:/CIRS/",
+    ":79:/SIDT/",
+    ":79:/ESRD/",
+    ":79:/SUPD/",
+    ":79:/NCPU/",
     ":18A:",
     ":20:",
     ":32B:",
     ":35A:",
     ":35B:",
     ":35E:",
-    ":35F:"
+    ":35F:",
+    ":60B:",
+    ":67A:",
+    ":83C:"
   ]
 
   @sub_types [
@@ -118,6 +162,18 @@ defmodule FtDexParser.Test.Generators do
     "LRAP",
     "LSTP",
     "LSRP",
+    "MRSQ",
+    "MRAQ",
+    "MRCQ",
+    "MRXQ",
+    "AUBN",
+    "AUBD",
+    "AUBQ",
+    "AUBP",
+    "ABTQ",
+    "ABTP",
+    "FSRQ",
+    "FSRP",
     "OFTQ",
     "OFTP",
     "OFNP",
@@ -137,6 +193,14 @@ defmodule FtDexParser.Test.Generators do
   def ccln_gen, do: member_of(Map.keys(CT0018.counter_locations()))
   def civt_gen, do: member_of(Map.keys(CT0018.investor_types()))
   def ctxt_gen, do: member_of(Map.keys(CT0018.transaction_types()))
+  def crbs_gen, do: member_of(Map.keys(CT0221.reg_batch_statuses()))
+  def ctxs_gen, do: member_of(Map.keys(ABTP.transaction_statuses()))
+  def cscs_gen, do: member_of(Map.keys(FSRP.security_statuses()))
+  def csre_gen, do: member_of(Map.keys(FSRP.reconciliation_statuses()))
+  def cbas_gen, do: member_of(Map.keys(FSRP.balance_recon_statuses()))
+  def cars_gen, do: member_of(Map.keys(FSRP.account_recon_statuses()))
+  def cfus_gen, do: member_of(Map.keys(FSRP.full_recon_statuses()))
+  def cirs_gen, do: member_of(Map.keys(FSRP.intra_day_recon_statuses()))
 
   def fixed_a(len), do: ascii_string(@upper, len, len)
   def max_an(max), do: ascii_string(@upper_alnum, 1, max)
@@ -207,6 +271,16 @@ defmodule FtDexParser.Test.Generators do
   def money_gen do
     map(tuple({fixed_a(3), decimal_gen(15)}), fn {ccy, {amt_wire, dec, _}} ->
       {ccy <> amt_wire, %Money{currency: ccy, amount: dec}}
+    end)
+  end
+
+  def signed_quantity_gen do
+    map(tuple({boolean(), decimal_gen(15)}), fn
+      {true, {wire, %Decimal{coef: coef, exp: exp}, frac_len}} ->
+        {"N" <> wire, Decimal.new(-1, coef, exp), frac_len, -1}
+
+      {false, {wire, dec, frac_len}} ->
+        {wire, dec, frac_len, 1}
     end)
   end
 
@@ -336,6 +410,15 @@ defmodule FtDexParser.Test.Generators do
     one_of([
       lrra_gen(item_number),
       lrrq_gen(item_number),
+      mrsq_gen(item_number),
+      mraq_gen(item_number),
+      mrcq_gen(item_number),
+      mrxq_gen(item_number),
+      aubn_gen(item_number),
+      aubd_gen(item_number),
+      aubq_gen(item_number),
+      abtq_gen(item_number),
+      fsrq_gen(item_number),
       oftq_gen(item_number),
       ofiq_gen(item_number)
     ])
@@ -350,6 +433,9 @@ defmodule FtDexParser.Test.Generators do
       lrap_gen(item_number),
       lstp_gen(item_number),
       lsrp_gen(item_number),
+      aubp_gen(item_number),
+      abtp_gen(item_number),
+      fsrp_gen(item_number),
       oftp_gen(item_number),
       ofnp_gen(item_number),
       oakp_gen(item_number),
@@ -1109,6 +1195,375 @@ defmodule FtDexParser.Test.Generators do
     end)
   end
 
+  defp mrsq_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("MRSQ", [1], :request, :required, item_number),
+        isin_gen(),
+        date_gen(),
+        signed_quantity_gen()
+      }),
+      fn {{h_lines, hdr}, {isin_w, isin}, {dt_w, dt}, {bal_w, bal, _, _}} ->
+        lines =
+          h_lines ++
+            [
+              ":35B:#{isin_w}",
+              ":67A:#{dt_w}",
+              ":60B:#{bal_w}"
+            ]
+
+        {lines, %MRSQ{header: hdr, isin: isin, balance_date: dt, balance: bal}}
+      end
+    )
+  end
+
+  defp mraq_gen(item_number), do: recon_account_gen("MRAQ", MRAQ, [1, 2], item_number)
+  defp mrcq_gen(item_number), do: recon_account_gen("MRCQ", MRCQ, [1, 2], item_number)
+  defp mrxq_gen(item_number), do: recon_account_gen("MRXQ", MRXQ, [1], item_number)
+
+  defp recon_account_gen(type, mod, versions, item_number) do
+    fixed_list([
+      crest_header_gen(type, versions, :request, :required, item_number),
+      isin_gen(),
+      date_gen(),
+      opt(signed_quantity_gen()),
+      opt(max_an(5)),
+      opt(nullable_s(8)),
+      opt(flag_gen()),
+      opt(signed_quantity_gen()),
+      opt(signed_quantity_gen())
+    ])
+    |> map(fn [{h_lines, hdr}, {isin_w, isin}, {dt_w, dt}, bal, iprt, acct, flrm, vg1b, vg2b] ->
+      v2? = hdr.version == 2
+
+      entries =
+        [
+          {:req, ":35B:", :isin, isin_w, isin},
+          {:req, ":67A:", :balance_date, dt_w, dt},
+          {:opt_sdec, ":60B:", :balance, bal},
+          {:opt, ":79:/IPRT/", :participant_id, iprt},
+          {:opt_pair, ":83C:", :account_id, acct},
+          {:opt_pair, ":79:/FLRM/", :last_reconciliation_message, flrm}
+        ] ++
+          if(v2?,
+            do: [
+              {:opt_sdec, ":79:/VG1B/", :group_1_balance, vg1b},
+              {:opt_sdec, ":79:/VG2B/", :group_2_balance, vg2b}
+            ],
+            else: []
+          )
+
+      {b_lines, attrs} = build_fields(entries)
+      {h_lines ++ b_lines, struct!(mod, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp aubn_gen(item_number) do
+    fixed_list([
+      crest_header_gen("AUBN", [1], :request, :required, item_number),
+      max_an(5),
+      max_an(20),
+      isin_gen(),
+      date_gen(),
+      max_n(8),
+      decimal_gen(15)
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                irgs,
+                irbi,
+                {isin_w, isin},
+                {eisd_w, eisd},
+                {nrcn_w, nrcn},
+                {vrcq_w, vrcq, _}
+              ] ->
+      lines =
+        h_lines ++
+          [
+            ":79:/IRGS/#{irgs}",
+            ":79:/IRBI/#{irbi}",
+            ":35B:#{isin_w}",
+            ":79:/EISD/#{eisd_w}",
+            ":79:/NRCN/#{nrcn_w}",
+            ":79:/VRCQ/#{vrcq_w}"
+          ]
+
+      exp = %AUBN{
+        header: hdr,
+        registrar_id: irgs,
+        reg_batch_id: irbi,
+        isin: isin,
+        intended_settlement_date: eisd,
+        reg_control_number_regs: nrcn,
+        reg_control_quantity: vrcq
+      }
+
+      {lines, exp}
+    end)
+  end
+
+  defp aubd_gen(item_number) do
+    fixed_list([
+      crest_header_gen("AUBD", [1], :request, :required, item_number),
+      max_an(5),
+      max_an(20),
+      isin_gen(),
+      date_gen()
+    ])
+    |> map(fn [{h_lines, hdr}, irgs, irbi, {isin_w, isin}, {eisd_w, eisd}] ->
+      lines =
+        h_lines ++
+          [
+            ":79:/IRGS/#{irgs}",
+            ":79:/IRBI/#{irbi}",
+            ":35B:#{isin_w}",
+            ":79:/EISD/#{eisd_w}"
+          ]
+
+      exp = %AUBD{
+        header: hdr,
+        registrar_id: irgs,
+        reg_batch_id: irbi,
+        isin: isin,
+        intended_settlement_date: eisd
+      }
+
+      {lines, exp}
+    end)
+  end
+
+  defp aubq_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("AUBQ", [1], :request, :required, item_number),
+        opt(date_gen()),
+        opt(crbs_gen())
+      }),
+      fn {{h_lines, hdr}, eisd, crbs} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:opt_pair, ":79:/EISD/", :intended_settlement_date, eisd},
+            {:opt, ":79:/CRBS/", :reg_batch_status, crbs}
+          ])
+
+        {h_lines ++ b_lines, struct!(AUBQ, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp aubp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("AUBP", [1], :response, :required, item_number),
+      max_an(20),
+      isin_gen(),
+      date_gen(),
+      crbs_gen(),
+      max_n(8),
+      decimal_gen(15),
+      max_n(8),
+      decimal_gen(15)
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                irbi,
+                {isin_w, isin},
+                {eisd_w, eisd},
+                crbs,
+                {nrcn_w, nrcn},
+                {vrcq_w, vrcq, _},
+                {nrtr_w, nrtr},
+                {vrqr_w, vrqr, _}
+              ] ->
+      lines =
+        h_lines ++
+          [
+            ":79:/IRBI/#{irbi}",
+            ":35B:#{isin_w}",
+            ":79:/EISD/#{eisd_w}",
+            ":79:/CRBS/#{crbs}",
+            ":79:/NRCN/#{nrcn_w}",
+            ":79:/VRCQ/#{vrcq_w}",
+            ":79:/NRTR/#{nrtr_w}",
+            ":79:/VRQR/#{vrqr_w}"
+          ]
+
+      exp = %AUBP{
+        header: hdr,
+        reg_batch_id: irbi,
+        isin: isin,
+        intended_settlement_date: eisd,
+        reg_batch_status: crbs,
+        reg_control_number_regs: nrcn,
+        reg_control_quantity: vrcq,
+        reg_total_number_received: nrtr,
+        reg_total_quantity_received: vrqr
+      }
+
+      {lines, exp}
+    end)
+  end
+
+  defp abtq_gen(item_number) do
+    fixed_list([
+      crest_header_gen("ABTQ", [1], :request, :required, item_number),
+      opt(max_an(20)),
+      opt(isin_gen()),
+      opt(date_gen()),
+      opt(max_an(16)),
+      opt(max_q(16))
+    ])
+    |> map(fn [{h_lines, hdr}, irbi, isin, eisd, itxn, ref] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:opt, ":79:/IRBI/", :reg_batch_id, irbi},
+          {:opt_pair, ":35B:", :isin, isin},
+          {:opt_pair, ":79:/EISD/", :intended_settlement_date, eisd},
+          {:opt, ":79:/ITXN/", :transaction_id, itxn},
+          {:opt, ":20:", :transaction_reference, ref}
+        ])
+
+      {h_lines ++ b_lines, struct!(ABTQ, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp abtp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("ABTP", [1], :response, :required, item_number),
+      max_an(20),
+      isin_gen(),
+      date_gen(),
+      max_an(16),
+      opt(max_q(16)),
+      decimal_gen(15),
+      ctxs_gen()
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                irbi,
+                {isin_w, isin},
+                {eisd_w, eisd},
+                itxn,
+                ref,
+                {qty_w, qty, _},
+                ctxs
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/IRBI/", :reg_batch_id, irbi, irbi},
+          {:req, ":35B:", :isin, isin_w, isin},
+          {:req, ":79:/EISD/", :intended_settlement_date, eisd_w, eisd},
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:req, ":35A:", :quantity, qty_w, qty},
+          {:req, ":79:/CTXS/", :transaction_status, ctxs, ctxs}
+        ])
+
+      {h_lines ++ b_lines, struct!(ABTP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp fsrq_gen(item_number) do
+    map(
+      tuple({
+        crest_header_gen("FSRQ", [1], :request, :required, item_number),
+        date_gen(),
+        isin_gen()
+      }),
+      fn {{h_lines, hdr}, {esel_w, esel}, {isin_w, isin}} ->
+        lines = h_lines ++ [":79:/ESEL/#{esel_w}", ":35B:#{isin_w}"]
+        {lines, %FSRQ{header: hdr, selection_date: esel, isin: isin}}
+      end
+    )
+  end
+
+  defp fsrp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("FSRP", [1], :response, :required, item_number),
+      isin_gen(),
+      max_an(5),
+      cscs_gen(),
+      signed_quantity_gen(),
+      csre_gen(),
+      flag_gen(),
+      cbas_gen(),
+      timestamp_gen(),
+      cars_gen(),
+      timestamp_gen(),
+      cfus_gen(),
+      timestamp_gen(),
+      cirs_gen(),
+      timestamp_gen(),
+      date_gen(),
+      timestamp_gen(),
+      max_n(8)
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                {isin_w, isin},
+                irgs,
+                cscs,
+                {bal_w, bal, _, _},
+                csre,
+                {frov_w, frov},
+                cbas,
+                {sbrc_w, sbrc},
+                cars,
+                {sarc_w, sarc},
+                cfus,
+                {sfrc_w, sfrc},
+                cirs,
+                {sidt_w, sidt},
+                {esrd_w, esrd},
+                {supd_w, supd},
+                {ncpu_w, ncpu}
+              ] ->
+      lines =
+        h_lines ++
+          [
+            ":35B:#{isin_w}",
+            ":79:/IRGS/#{irgs}",
+            ":79:/CSCS/#{cscs}",
+            ":60B:#{bal_w}",
+            ":79:/CSRE/#{csre}",
+            ":79:/FROV/#{frov_w}",
+            ":79:/CBAS/#{cbas}",
+            ":79:/SBRC/#{sbrc_w}",
+            ":79:/CARS/#{cars}",
+            ":79:/SARC/#{sarc_w}",
+            ":79:/CFUS/#{cfus}",
+            ":79:/SFRC/#{sfrc_w}",
+            ":79:/CIRS/#{cirs}",
+            ":79:/SIDT/#{sidt_w}",
+            ":79:/ESRD/#{esrd_w}",
+            ":79:/SUPD/#{supd_w}",
+            ":79:/NCPU/#{ncpu_w}"
+          ]
+
+      exp = %FSRP{
+        header: hdr,
+        isin: isin,
+        registrar_id: irgs,
+        security_status: cscs,
+        balance: bal,
+        reconciliation_status: csre,
+        recon_override: frov,
+        balance_recon_status: cbas,
+        balance_reconciliation_timestamp: sbrc,
+        account_recon_status: cars,
+        account_reconciliation_timestamp: sarc,
+        full_recon_status: cfus,
+        full_reconciliation_timestamp: sfrc,
+        intra_day_recon_status: cirs,
+        intra_day_recon_timestamp: sidt,
+        security_reconciliation_date: esrd,
+        update_timestamp: supd,
+        cpu_pin: ncpu
+      }
+
+      {lines, exp}
+    end)
+  end
+
   defp certificate_gen do
     cert_gen = one_of([constant({"", nil}), map(max_x(12), &{&1, &1})])
     folio_gen = one_of([constant({"", nil}), map(max_x(25), &{&1, &1})])
@@ -1184,6 +1639,8 @@ defmodule FtDexParser.Test.Generators do
       constant("99"),
       constant("ISIN GB0010020041"),
       constant("26000,"),
+      constant("N26000,"),
+      constant("N0,00"),
       constant("GBP55000,00"),
       constant("20250917090000123456"),
       constant("        "),
@@ -1289,6 +1746,12 @@ defmodule FtDexParser.Test.Generators do
         state
 
       {:opt_dec, prefix, attr, {wire, dec, _}}, {lines, acc} ->
+        {[prefix <> wire | lines], Map.put(acc, attr, dec)}
+
+      {:opt_sdec, _prefix, _attr, nil}, state ->
+        state
+
+      {:opt_sdec, prefix, attr, {wire, dec, _, _}}, {lines, acc} ->
         {[prefix <> wire | lines], Map.put(acc, attr, dec)}
     end)
     |> then(fn {lines, acc} -> {Enum.reverse(lines), acc} end)

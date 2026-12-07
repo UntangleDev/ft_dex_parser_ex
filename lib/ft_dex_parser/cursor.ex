@@ -269,30 +269,41 @@ defmodule FtDexParser.Cursor do
   # --- Decimals, flags, amounts, identifiers, temporal ---
 
   def decimal(<<c, rest::binary>>, max) when is_digit(c) and max >= 2 do
-    scan_dec_int(rest, max - 1, c - ?0)
+    scan_dec_int(rest, max - 1, c - ?0, 1)
   end
 
   def decimal(_, _), do: :error
 
-  defp scan_dec_int(<<c, rest::binary>>, rem, acc) when rem > 0 and is_digit(c) do
-    scan_dec_int(rest, rem - 1, acc * 10 + (c - ?0))
+  def signed_quantity(<<"N", c, rest::binary>>) when is_digit(c) do
+    scan_dec_int(rest, 14, c - ?0, -1)
   end
 
-  defp scan_dec_int(<<",", rest::binary>>, rem, acc) when rem > 0 do
-    scan_dec_frac(rest, rem - 1, acc, 0)
+  def signed_quantity(<<c, rest::binary>>) when is_digit(c) do
+    scan_dec_int(rest, 14, c - ?0, 1)
   end
 
-  defp scan_dec_int(_, _, _), do: :error
+  def signed_quantity(_), do: :error
 
-  defp scan_dec_frac(<<"\r\n", rest::binary>>, _rem, acc, frac_len) do
-    {:ok, Decimal.new(1, acc, -frac_len), rest}
+  defp scan_dec_int(<<c, rest::binary>>, rem, acc, sign) when rem > 0 and is_digit(c) do
+    scan_dec_int(rest, rem - 1, acc * 10 + (c - ?0), sign)
   end
 
-  defp scan_dec_frac(<<c, rest::binary>>, rem, acc, frac_len) when rem > 0 and is_digit(c) do
-    scan_dec_frac(rest, rem - 1, acc * 10 + (c - ?0), frac_len + 1)
+  defp scan_dec_int(<<",", rest::binary>>, rem, acc, sign) when rem > 0 do
+    scan_dec_frac(rest, rem - 1, acc, 0, sign)
   end
 
-  defp scan_dec_frac(_, _, _, _), do: :error
+  defp scan_dec_int(_, _, _, _), do: :error
+
+  defp scan_dec_frac(<<"\r\n", rest::binary>>, _rem, acc, frac_len, sign) do
+    {:ok, Decimal.new(sign, acc, -frac_len), rest}
+  end
+
+  defp scan_dec_frac(<<c, rest::binary>>, rem, acc, frac_len, sign)
+       when rem > 0 and is_digit(c) do
+    scan_dec_frac(rest, rem - 1, acc * 10 + (c - ?0), frac_len + 1, sign)
+  end
+
+  defp scan_dec_frac(_, _, _, _, _), do: :error
 
   def flag(<<"Y\r\n", rest::binary>>), do: {:ok, true, rest}
   def flag(<<"N\r\n", rest::binary>>), do: {:ok, false, rest}

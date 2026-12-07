@@ -135,6 +135,47 @@ defmodule FtDexParser.TypesTest do
       assert {:error, _} = Types.parse("GBPN100,00", :unsigned_amount)
     end
 
+    test "Type 3 signed quantity ([N]15d)" do
+      assert {:ok, d1} = Types.parse("26000,", :signed_quantity)
+      assert d1 == Decimal.new("26000")
+      assert d1.sign == 1
+
+      assert {:ok, d2} = Types.parse("N26000,", :signed_quantity)
+      assert d2 == Decimal.new("-26000")
+      assert d2.sign == -1
+
+      assert {:ok, d3} = Types.parse("N55000,1250", :signed_quantity)
+      assert d3 == Decimal.new("-55000.1250")
+      assert Decimal.to_string(d3) == "-55000.1250"
+
+      assert {:ok, d4} = Types.parse("N0,00", :signed_quantity)
+      assert d4 == Decimal.new(-1, 0, -2)
+      assert Decimal.equal?(d4, Decimal.new("0"))
+
+      assert {:ok, d5} = Types.parse("00100,5", :signed_quantity)
+      assert d5 == Decimal.new("100.5")
+
+      # Max length: 15 bytes unsigned, 16 bytes with leading 'N' (Section 3.5.8)
+      assert {:ok, d6} = Types.parse("12345678901234,", :signed_quantity)
+      assert d6 == Decimal.new("12345678901234")
+
+      assert {:ok, d7} = Types.parse("N12345678901234,", :signed_quantity)
+      assert d7 == Decimal.new("-12345678901234")
+
+      assert {:error, _} = Types.parse("123456789012345,", :signed_quantity)
+      assert {:error, _} = Types.parse("N123456789012345,", :signed_quantity)
+      assert {:error, _} = Types.parse("", :signed_quantity)
+      assert {:error, _} = Types.parse("N", :signed_quantity)
+      assert {:error, _} = Types.parse("N,", :signed_quantity)
+      assert {:error, _} = Types.parse("N,50", :signed_quantity)
+      assert {:error, _} = Types.parse("N100", :signed_quantity)
+      assert {:error, _} = Types.parse("NN10,00", :signed_quantity)
+      assert {:error, _} = Types.parse("-10,00", :signed_quantity)
+      assert {:error, _} = Types.parse("+10,00", :signed_quantity)
+      assert {:error, _} = Types.parse("n10,00", :signed_quantity)
+      assert {:error, _} = Types.parse("N10.00", :signed_quantity)
+    end
+
     test "Type 4 ISIN" do
       assert {:ok, "GB0010020041"} = Types.parse("ISIN GB0010020041", :isin)
       assert {:error, _} = Types.parse("GB0010020041", :isin)

@@ -10,8 +10,8 @@ defmodule FtDexParser.FuzzTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
 
-  alias FtDexParser.{Error, Field, File, Types}
-  alias FtDexParser.Messages.CT0018
+  alias FtDexParser.{Cursor, Error, Field, File, Types}
+  alias FtDexParser.Messages.{ABTP, CT0018, CT0221, FSRP}
   alias FtDexParser.Test.Generators, as: Gen
 
   @moduletag :fuzz
@@ -30,6 +30,7 @@ defmodule FtDexParser.FuzzTest do
     {:fixed_an, 12},
     {:max_an, 5},
     {:max_an, 16},
+    {:max_an, 20},
     {:max_s, 8},
     {:max_x, 20},
     {:max_X, 10},
@@ -44,11 +45,16 @@ defmodule FtDexParser.FuzzTest do
     :isin,
     :bic,
     :unsigned_amount,
+    :signed_quantity,
     :response_split,
     :sequence_number,
     {:enum, {:fixed_a, 1}, Types.modes()},
     {:enum, {:fixed_a, 1}, CT0018.registration_request_statuses()},
-    {:enum, {:fixed_a, 3}, CT0018.transaction_types()}
+    {:enum, {:fixed_a, 3}, CT0018.transaction_types()},
+    {:enum, {:fixed_a, 1}, CT0221.reg_batch_statuses()},
+    {:enum, {:fixed_a, 1}, ABTP.transaction_statuses()},
+    {:enum, {:fixed_a, 1}, FSRP.security_statuses()},
+    {:enum, {:fixed_a, 1}, FSRP.full_recon_statuses()}
   ]
 
   defp assert_valid_result({:ok, _}), do: :ok
@@ -108,6 +114,16 @@ defmodule FtDexParser.FuzzTest do
       assert parsed == expected
       assert parsed.exp == -frac_len
       assert parsed.sign == 1
+    end
+  end
+
+  property "valid Type 3 signed quantities round-trip identically in Types and Cursor preserving sign and scale" do
+    check all({wire, expected, frac_len, sign} <- Gen.signed_quantity_gen(), max_runs: @runs * 2) do
+      assert {:ok, %Decimal{} = parsed} = Types.parse(wire, :signed_quantity)
+      assert parsed == expected
+      assert parsed.exp == -frac_len
+      assert parsed.sign == sign
+      assert {:ok, ^expected, "TAIL"} = Cursor.signed_quantity(wire <> "\r\nTAIL")
     end
   end
 

@@ -7,6 +7,14 @@ defmodule FtDexParser.File do
   alias FtDexParser.{Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
+    ABTP,
+    ABTQ,
+    AUBD,
+    AUBN,
+    AUBP,
+    AUBQ,
+    FSRP,
+    FSRQ,
     LCRP,
     LPPP,
     LRAP,
@@ -16,6 +24,10 @@ defmodule FtDexParser.File do
     LSRP,
     LSTP,
     LSWP,
+    MRAQ,
+    MRCQ,
+    MRSQ,
+    MRXQ,
     OAKP,
     OFIQ,
     OFNP,
@@ -37,6 +49,18 @@ defmodule FtDexParser.File do
           | LRAP.t()
           | LSTP.t()
           | LSRP.t()
+          | MRSQ.t()
+          | MRAQ.t()
+          | MRCQ.t()
+          | MRXQ.t()
+          | AUBN.t()
+          | AUBD.t()
+          | AUBQ.t()
+          | AUBP.t()
+          | ABTQ.t()
+          | ABTP.t()
+          | FSRQ.t()
+          | FSRP.t()
           | OFTQ.t()
           | OFTP.t()
           | OFNP.t()

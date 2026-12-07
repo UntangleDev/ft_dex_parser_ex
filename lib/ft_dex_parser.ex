@@ -10,6 +10,18 @@ defmodule FtDexParser do
     * Template `CT0018` — Register Update Requests (Chapter 21.2):
       `LRRA` (v001), `LRRQ` (v001/v002), `LSDP` (v001), `LSWP` (v001),
       `LPPP` (v001/v002), `LCRP` (v001), `LRAP` (v001), `LSTP` (v001), `LSRP` (v001)
+    * Template `CT0021` — Register Reconciliation (Chapter 21.3):
+      `MRSQ` (v001), `MRAQ` (v001/v002), `MRCQ` (v001/v002), `MRXQ` (v001)
+    * Template `CT0220` — Registrar Control Total Maintenance (Chapter 21.4):
+      `AUBN` (v001), `AUBD` (v001)
+    * Template `CT0221` — Registrar Control Batch Details (Chapter 21.5):
+      `AUBQ` (v001), `AUBP` (v001)
+    * Template `CT0222` — Registrar Batch Transaction Details (Chapter 21.6):
+      `ABTQ` (v001), `ABTP` (v001)
+    * Template `CT0226` — Security Reconciliation Request (Chapter 21.7):
+      `FSRQ` (v001)
+    * Template `CT0227` — Security Reconciliation Response (Chapter 21.8):
+      `FSRP` (v001)
     * Template `CT0015` — Status Requests / File-Ack Messages (Chapter 26.2):
       `OFTQ` (v001), `OFTP` (v001), `OFNP` (v001), `OFIQ` (v001),
       `OAKP` (v001), `ONKP` (v001)
@@ -33,6 +45,14 @@ defmodule FtDexParser do
   alias FtDexParser.{CrestHeader, Cursor, Error, Field, File, Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
+    ABTP,
+    ABTQ,
+    AUBD,
+    AUBN,
+    AUBP,
+    AUBQ,
+    FSRP,
+    FSRQ,
     LCRP,
     LPPP,
     LRAP,
@@ -42,6 +62,10 @@ defmodule FtDexParser do
     LSRP,
     LSTP,
     LSWP,
+    MRAQ,
+    MRCQ,
+    MRSQ,
+    MRXQ,
     OAKP,
     OFIQ,
     OFNP,
@@ -63,6 +87,23 @@ defmodule FtDexParser do
     "LRAP" => LRAP,
     "LSTP" => LSTP,
     "LSRP" => LSRP,
+    # CT0021 – Register Reconciliation (Chapter 21.3)
+    "MRSQ" => MRSQ,
+    "MRAQ" => MRAQ,
+    "MRCQ" => MRCQ,
+    "MRXQ" => MRXQ,
+    # CT0220 – Registrar Control Total Maintenance (Chapter 21.4)
+    "AUBN" => AUBN,
+    "AUBD" => AUBD,
+    # CT0221 – Registrar Control Batch Details (Chapter 21.5)
+    "AUBQ" => AUBQ,
+    "AUBP" => AUBP,
+    # CT0222 – Registrar Batch Transaction Details (Chapter 21.6)
+    "ABTQ" => ABTQ,
+    "ABTP" => ABTP,
+    # CT0226 / CT0227 – Security Reconciliation (Chapters 21.7–21.8)
+    "FSRQ" => FSRQ,
+    "FSRP" => FSRP,
     # CT0015 – Status Requests / File-Ack Messages (Chapter 26.2)
     "OFTQ" => OFTQ,
     "OFTP" => OFTP,
