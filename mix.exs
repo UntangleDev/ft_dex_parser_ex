@@ -1,6 +1,8 @@
 defmodule FtDexParser.MixProject do
   use Mix.Project
 
+  @source_url "https://github.com/UntangleDev/ft_dex_parser_ex"
+
   def project do
     [
       app: :ft_dex_parser,
@@ -8,6 +10,8 @@ defmodule FtDexParser.MixProject do
       elixir: "~> 1.20",
       description: description(),
       package: package(),
+      source_url: @source_url,
+      homepage_url: @source_url,
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps()
@@ -32,6 +36,7 @@ defmodule FtDexParser.MixProject do
   defp package do
     [
       licenses: ["Apache-2.0"],
+      links: %{"GitHub" => @source_url},
       files: ~w(lib .formatter.exs mix.exs README.md LICENSE)
     ]
   end
