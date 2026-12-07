@@ -77,3 +77,7 @@ FUZZ_RUNS=5000 mix test --only fuzz
 # Run Benchee throughput & memory benchmarks
 mix run bench/parse_bench.exs
 ```
+
+## License
+
+Copyright 2026 Billy Grant. Licensed under the [Apache License, Version 2.0](LICENSE).

@@ -6,6 +6,8 @@ defmodule FtDexParser.MixProject do
       app: :ft_dex_parser,
       version: "0.1.0",
       elixir: "~> 1.20",
+      description: description(),
+      package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps()
@@ -23,6 +25,17 @@ defmodule FtDexParser.MixProject do
   end
 
   # Run "mix help deps" to learn about dependencies.
+  defp description do
+    "Elixir parser and streaming decoder for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) v29.0 messaging format."
+  end
+
+  defp package do
+    [
+      licenses: ["Apache-2.0"],
+      files: ~w(lib .formatter.exs mix.exs README.md LICENSE)
+    ]
+  end
+
   defp deps do
     [
       {:decimal, "~> 3.2"},
