@@ -1,9 +1,11 @@
 defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   @moduledoc """
-  Parametric field-by-field coverage across all 47 non-CT0020 message types
-  (51 versioned templates across `CT0023`–`CT0102`, Ch. 15, Ch. 21, Ch. 26, and
-  Ch. 27) plus every Annex A enum code. All 22 `CT0020` message types (23
-  versioned templates) are covered parametrically in `FtDexParser.Messages.Ch10Test`.
+  Parametric field-by-field coverage across 47 message types (51 versioned
+  templates across `CT0023`–`CT0102`, Ch. 15, Ch. 21, Ch. 26, and Ch. 27) plus
+  every Annex A enum code. All 22 `CT0020` message types (23 versioned
+  templates) are covered parametrically in `FtDexParser.Messages.Ch10Test`, and
+  all 22 Chapter 17 message types (28 versioned templates) are covered
+  parametrically in `FtDexParser.Messages.Ch17Test`.
   """
 
   use ExUnit.Case, async: true

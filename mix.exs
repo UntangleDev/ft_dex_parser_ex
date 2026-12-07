@@ -116,6 +116,34 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.AEAD.Rejection,
           FtDexParser.Messages.AVCA
         ],
+        "CT0003 – Stock Balances": [
+          FtDexParser.Messages.BSBQ,
+          FtDexParser.Messages.BSBP,
+          FtDexParser.Messages.BEBQ,
+          FtDexParser.Messages.BEBP,
+          FtDexParser.Messages.BSRQ,
+          FtDexParser.Messages.BSRP,
+          FtDexParser.Messages.BCBQ,
+          FtDexParser.Messages.BCBP,
+          FtDexParser.Messages.BSCQ,
+          FtDexParser.Messages.BSCP
+        ],
+        "CT0005 – Stock Postings": [
+          FtDexParser.Messages.DSPQ,
+          FtDexParser.Messages.DSPP,
+          FtDexParser.Messages.DEPQ,
+          FtDexParser.Messages.DEPP,
+          FtDexParser.Messages.AOCQ,
+          FtDexParser.Messages.AOCP
+        ],
+        "CT0064–CT0216 – Other Stock Balances": [
+          FtDexParser.Messages.BRBQ,
+          FtDexParser.Messages.BRBP,
+          FtDexParser.Messages.KVSQ,
+          FtDexParser.Messages.KVSP,
+          FtDexParser.Messages.BFGQ,
+          FtDexParser.Messages.BFGP
+        ],
         "CT0018 – Register Update Requests": [
           FtDexParser.Messages.CT0018,
           FtDexParser.Messages.CT0018.Certificate,

@@ -24,6 +24,12 @@ Currently implements:
   - **Template `CT0040` — Tolerance Match Transactions** (Chapter 15.5): `ATMQ` (v001), `ATMP` (v001)
   - **Template `CT0067` — Receiving Agent Accept/Reject** (Chapter 15.6): `AEAN` (v001), `AEAD` (v001, with repeating transaction/rejection blocks)
   - **Template `CT0205` — Tax Voucher Amend** (Chapter 15.7): `AVCA` (v001)
+- **Chapter 17 — Stock Balances and Stock Postings** (complete chapter):
+  - **Template `CT0003` — Stock Balances** (Chapter 17.2): `BSBQ` (v003, v004, v005), `BSBP` (v003, v004, v005), `BEBQ` (v001), `BEBP` (v001), `BSRQ` (v001), `BSRP` (v001), `BCBQ` (v001), `BCBP` (v001), `BSCQ` (v001), `BSCP` (v001)
+  - **Template `CT0005` — Stock Postings** (Chapter 17.3): `DSPQ` (v001, v002), `DSPP` (v001, v002), `DEPQ` (v001), `DEPP` (v001), `AOCQ` (v001), `AOCP` (v001)
+  - **Template `CT0064` — Repo Balance** (Chapter 17.4): `BRBQ` (v001), `BRBP` (v001)
+  - **Template `CT0079` — Voting Stock Balances** (Chapter 17.5): `KVSQ` (v001), `KVSP` (v001)
+  - **Template `CT0216` — Funds Group 1 and 2 Unit Balances** (Chapter 17.6): `BFGQ` (v001), `BFGP` (v001)
 - **Chapter 21 — Registrar Messages** (complete chapter):
   - **Template `CT0018` — Register Update Requests** (Chapter 21.2):
     - `LRRA` (v001) — RUR Action Response

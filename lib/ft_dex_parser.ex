@@ -25,6 +25,17 @@ defmodule FtDexParser do
       - `CT0040` Tolerance Match Transactions (Ch. 15.5): `ATMQ` (v001), `ATMP` (v001)
       - `CT0067` Receiving Agent Accept/Reject (Ch. 15.6): `AEAN` (v001), `AEAD` (v001)
       - `CT0205` Tax Voucher Amend (Ch. 15.7): `AVCA` (v001)
+    * Chapter 17 — Stock Balances and Stock Postings:
+      - `CT0003` Stock Balances (Ch. 17.2): `BSBQ` (v003/v004/v005),
+        `BSBP` (v003/v004/v005), `BEBQ` (v001), `BEBP` (v001), `BSRQ` (v001),
+        `BSRP` (v001), `BCBQ` (v001), `BCBP` (v001), `BSCQ` (v001), `BSCP` (v001)
+      - `CT0005` Stock Postings (Ch. 17.3): `DSPQ` (v001/v002),
+        `DSPP` (v001/v002), `DEPQ` (v001), `DEPP` (v001), `AOCQ` (v001),
+        `AOCP` (v001)
+      - `CT0064` Repo Balance (Ch. 17.4): `BRBQ` (v001), `BRBP` (v001)
+      - `CT0079` Voting Stock Balances (Ch. 17.5): `KVSQ` (v001), `KVSP` (v001)
+      - `CT0216` Funds Group 1 & 2 Unit Balances (Ch. 17.6): `BFGQ` (v001),
+        `BFGP` (v001)
     * Template `CT0018` — Register Update Requests (Chapter 21.2):
       `LRRA` (v001), `LRRQ` (v001/v002), `LSDP` (v001), `LSWP` (v001),
       `LPPP` (v001/v002), `LCRP` (v001), `LRAP` (v001), `LSTP` (v001), `LSRP` (v001)
@@ -80,6 +91,8 @@ defmodule FtDexParser do
     AFTP,
     AFTQ,
     ALNN,
+    AOCP,
+    AOCQ,
     APYN,
     ARAN,
     ARCN,
@@ -110,11 +123,31 @@ defmodule FtDexParser do
     AUSN,
     AVCA,
     AXDN,
+    BCBP,
+    BCBQ,
+    BEBP,
+    BEBQ,
+    BFGP,
+    BFGQ,
+    BRBP,
+    BRBQ,
+    BSBP,
+    BSBQ,
+    BSCP,
+    BSCQ,
+    BSRP,
+    BSRQ,
+    DEPP,
+    DEPQ,
+    DSPP,
+    DSPQ,
     FSRP,
     FSRQ,
     HIAA,
     HIDA,
     HPIA,
+    KVSP,
+    KVSQ,
     LCRP,
     LPPP,
     LRAP,
@@ -189,6 +222,33 @@ defmodule FtDexParser do
     "AEAD" => AEAD,
     # CT0205 – Tax Voucher Amend (Chapter 15.7)
     "AVCA" => AVCA,
+    # CT0003 – Stock Balances (Chapter 17.2)
+    "BSBQ" => BSBQ,
+    "BSBP" => BSBP,
+    "BEBQ" => BEBQ,
+    "BEBP" => BEBP,
+    "BSRQ" => BSRQ,
+    "BSRP" => BSRP,
+    "BCBQ" => BCBQ,
+    "BCBP" => BCBP,
+    "BSCQ" => BSCQ,
+    "BSCP" => BSCP,
+    # CT0005 – Stock Postings (Chapter 17.3)
+    "DSPQ" => DSPQ,
+    "DSPP" => DSPP,
+    "DEPQ" => DEPQ,
+    "DEPP" => DEPP,
+    "AOCQ" => AOCQ,
+    "AOCP" => AOCP,
+    # CT0064 – Repo Balance (Chapter 17.4)
+    "BRBQ" => BRBQ,
+    "BRBP" => BRBP,
+    # CT0079 – Voting Stock Balances (Chapter 17.5)
+    "KVSQ" => KVSQ,
+    "KVSP" => KVSP,
+    # CT0216 – Funds Group 1 and 2 Unit Balances (Chapter 17.6)
+    "BFGQ" => BFGQ,
+    "BFGP" => BFGP,
     # CT0018 – Register Update Requests (Chapter 21.2)
     "LRRA" => LRRA,
     "LRRQ" => LRRQ,

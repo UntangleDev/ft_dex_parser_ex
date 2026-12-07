@@ -21,6 +21,8 @@ defmodule FtDexParser.Test.Generators do
     AFTP,
     AFTQ,
     ALNN,
+    AOCP,
+    AOCQ,
     APYN,
     ARAN,
     ARCN,
@@ -51,14 +53,34 @@ defmodule FtDexParser.Test.Generators do
     AUSN,
     AVCA,
     AXDN,
+    BCBP,
+    BCBQ,
+    BEBP,
+    BEBQ,
+    BFGP,
+    BFGQ,
+    BRBP,
+    BRBQ,
+    BSBP,
+    BSBQ,
+    BSCP,
+    BSCQ,
+    BSRP,
+    BSRQ,
     CT0018,
     CT0020,
     CT0221,
+    DEPP,
+    DEPQ,
+    DSPP,
+    DSPQ,
     FSRP,
     FSRQ,
     HIAA,
     HIDA,
     HPIA,
+    KVSP,
+    KVSQ,
     LCRP,
     LPPP,
     LRAP,
@@ -263,6 +285,23 @@ defmodule FtDexParser.Test.Generators do
     ":79:/NSRP/",
     ":79:/VSAM/",
     ":79:/FFRX/",
+    ":79:/UEWA/",
+    ":79:/IEWG/",
+    ":79:/SBAL/",
+    ":79:/VRPB/",
+    ":79:/VRTO/",
+    ":79:/VRTI/",
+    ":79:/VUCB/",
+    ":79:/IBNK/",
+    ":79:/UCAP/",
+    ":79:/IBAC/",
+    ":79:/IEAC/",
+    ":79:/EVAL/",
+    ":79:/IMBI/",
+    ":79:/IBRM/",
+    ":79:/VCRV/",
+    ":79:/V12T/",
+    ":79:/EGBD/",
     ":18A:",
     ":20:",
     ":23:",
@@ -324,6 +363,28 @@ defmodule FtDexParser.Test.Generators do
     "AEAN",
     "AEAD",
     "AVCA",
+    "BSBQ",
+    "BSBP",
+    "BEBQ",
+    "BEBP",
+    "BSRQ",
+    "BSRP",
+    "BCBQ",
+    "BCBP",
+    "BSCQ",
+    "BSCP",
+    "DSPQ",
+    "DSPP",
+    "DEPQ",
+    "DEPP",
+    "AOCQ",
+    "AOCP",
+    "BRBQ",
+    "BRBP",
+    "KVSQ",
+    "KVSP",
+    "BFGQ",
+    "BFGP",
     "LRRA",
     "LRRQ",
     "LSDP",
@@ -652,6 +713,17 @@ defmodule FtDexParser.Test.Generators do
       aean_gen(item_number),
       aead_gen(item_number),
       avca_gen(item_number),
+      template_msg_gen(BSBQ, "BSBQ", [3, 4, 5], :request, :optional, item_number),
+      template_msg_gen(BEBQ, "BEBQ", [1], :request, :optional, item_number),
+      template_msg_gen(BSRQ, "BSRQ", [1], :request, :required, item_number),
+      template_msg_gen(BCBQ, "BCBQ", [1], :request, :required, item_number),
+      template_msg_gen(BSCQ, "BSCQ", [1], :request, :required, item_number),
+      template_msg_gen(DSPQ, "DSPQ", [1, 2], :request, :required, item_number),
+      template_msg_gen(DEPQ, "DEPQ", [1], :request, :required, item_number),
+      template_msg_gen(AOCQ, "AOCQ", [1], :request, :required, item_number),
+      template_msg_gen(BRBQ, "BRBQ", [1], :request, :required, item_number),
+      template_msg_gen(KVSQ, "KVSQ", [1], :request, :required, item_number),
+      template_msg_gen(BFGQ, "BFGQ", [1], :request, :optional, item_number),
       lrra_gen(item_number),
       lrrq_gen(item_number),
       mrsq_gen(item_number),
@@ -679,6 +751,17 @@ defmodule FtDexParser.Test.Generators do
       aftp_gen(item_number),
       acxp_gen(item_number),
       atmp_gen(item_number),
+      template_msg_gen(BSBP, "BSBP", [3, 4, 5], :response, :optional, item_number),
+      template_msg_gen(BEBP, "BEBP", [1], :response, :optional, item_number),
+      template_msg_gen(BSRP, "BSRP", [1], :response, :required, item_number),
+      template_msg_gen(BCBP, "BCBP", [1], :response, :required, item_number),
+      template_msg_gen(BSCP, "BSCP", [1], :response, :required, item_number),
+      template_msg_gen(DSPP, "DSPP", [1, 2], :response, :required, item_number),
+      template_msg_gen(DEPP, "DEPP", [1], :response, :required, item_number),
+      template_msg_gen(AOCP, "AOCP", [1], :response, :required, item_number),
+      template_msg_gen(BRBP, "BRBP", [1], :response, :required, item_number),
+      template_msg_gen(KVSP, "KVSP", [1], :response, :required, item_number),
+      template_msg_gen(BFGP, "BFGP", [1], :response, :optional, item_number),
       lppp_gen(item_number),
       lsdp_gen(item_number),
       lswp_gen(item_number),
@@ -2134,19 +2217,26 @@ defmodule FtDexParser.Test.Generators do
   end
 
   defp ct0020_gen(mod, type, versions, direction, item_number) do
-    bind(crest_header_gen(type, versions, direction, :required, item_number), fn {h_lines, hdr} ->
-      template = mod.__template__(hdr.version)
-      entry_gens = Enum.map(template, &ct0020_entry_gen/1)
+    template_msg_gen(mod, type, versions, direction, :required, item_number)
+  end
 
-      map(fixed_list(entry_gens), fn parts ->
-        {b_lines, attrs} =
-          Enum.reduce(parts, {[], %{header: hdr}}, fn {ls, k, v}, {la, aa} ->
-            {la ++ ls, Map.put(aa, k, v)}
-          end)
+  defp template_msg_gen(mod, type, versions, direction, participant_mode, item_number) do
+    bind(
+      crest_header_gen(type, versions, direction, participant_mode, item_number),
+      fn {h_lines, hdr} ->
+        template = mod.__template__(hdr.version)
+        entry_gens = Enum.map(template, &ct0020_entry_gen/1)
 
-        {h_lines ++ b_lines, struct!(mod, attrs)}
-      end)
-    end)
+        map(fixed_list(entry_gens), fn parts ->
+          {b_lines, attrs} =
+            Enum.reduce(parts, {[], %{header: hdr}}, fn {ls, k, v}, {la, aa} ->
+              {la ++ ls, Map.put(aa, k, v)}
+            end)
+
+          {h_lines ++ b_lines, struct!(mod, attrs)}
+        end)
+      end
+    )
   end
 
   defp ct0020_entry_gen({:block, attr, min_count, item_tpl}) do
@@ -2307,6 +2397,10 @@ defmodule FtDexParser.Test.Generators do
   defp value_for_type_gen(:bic), do: map(bic_gen(), &{&1, &1})
   defp value_for_type_gen(:unsigned_amount), do: money_gen()
   defp value_for_type_gen(:signed_amount), do: signed_money_gen()
+
+  defp value_for_type_gen(:signed_quantity),
+    do: map(signed_quantity_gen(), fn {w, d, _, _} -> {w, d} end)
+
   defp value_for_type_gen({:enum, _base, m}), do: map(member_of(Map.keys(m)), &{&1, &1})
 
   defp fmt_prefix({"79", cw}), do: ":79:/#{cw}/"
