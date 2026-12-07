@@ -17,6 +17,12 @@ defmodule FtDexParser do
   Unrecognized data sub-messages are preserved as `%FtDexParser.RawSubMessage{}`
   by default, or rejected when `unknown_messages: :error` is passed.
 
+  In default `:crlf` mode, valid input is decoded by a single-pass compiled
+  binary cursor with zero intermediate `%FtDexParser.Field{}` structs; any
+  malformed input falls back to the field-based parser for full contextual
+  diagnostics. For large files, `stream_file/2` and `parse_stream/2` yield
+  `%Header{}`, message structs, and `%Trailer{}` lazily in constant memory.
+
   ## Options
 
     * `:line_endings` - `:crlf` (default, strict per Section 3.4.1.3) or `:any`
@@ -24,7 +30,7 @@ defmodule FtDexParser do
     * `:unknown_messages` - `:raw` (default) or `:error`.
   """
 
-  alias FtDexParser.{CrestHeader, Error, Field, File, Header, RawSubMessage, Trailer}
+  alias FtDexParser.{CrestHeader, Cursor, Error, Field, File, Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
     LCRP,
@@ -66,25 +72,24 @@ defmodule FtDexParser do
     "ONKP" => ONKP
   }
 
+  @type stream_item :: Header.t() | File.sub_message() | Trailer.t()
+
   @doc """
   Parses a complete FT DEX file transfer message (`ZHDR`, one or more data
   sub-messages, and `ZTLR`).
   """
   @spec parse(binary(), keyword()) :: {:ok, File.t()} | {:error, Error.t()}
   def parse(binary, opts \\ []) when is_binary(binary) do
-    unknown_mode = get_unknown_mode!(opts)
+    line_endings = validate_line_endings!(opts)
+    unknown_mode = validate_unknown_mode!(opts)
 
-    with {:ok, fields} <- Field.tokenize(binary, opts),
-         {:ok, groups} <- Field.split_sub_messages(fields),
-         {:ok, header_fields, body_groups, trailer_fields} <- split_envelope(groups),
-         {:ok, header} <- Header.parse(header_fields),
-         :ok <- check_item_number(header.item_number, 1, first_line(header_fields)),
-         {:ok, messages, next_item} <-
-           parse_body_groups(body_groups, 2, Header.response?(header), unknown_mode, []),
-         {:ok, trailer} <- Trailer.parse(trailer_fields),
-         :ok <- check_item_number(trailer.item_number, next_item, first_line(trailer_fields)),
-         :ok <- check_item_count(trailer.item_count, next_item, first_line(trailer_fields)) do
-      {:ok, %File{header: header, messages: messages, trailer: trailer}}
+    if line_endings == :crlf do
+      case parse_fast(binary, unknown_mode) do
+        {:ok, _} = ok -> ok
+        :error -> parse_fields(binary, opts, unknown_mode)
+      end
+    else
+      parse_fields(binary, opts, unknown_mode)
     end
   end
 
@@ -112,12 +117,223 @@ defmodule FtDexParser do
   end
 
   @doc """
+  Lazily streams an FT DEX file from disk in constant memory, yielding
+  `{:ok, %Header{} | sub_message() | %Trailer{}}` tuples and halting on the
+  first `{:error, %FtDexParser.Error{}}`.
+
+  Accepts all `parse/2` options plus `:chunk_size` (default `65_536` bytes).
+  """
+  @spec stream_file(Path.t(), keyword()) ::
+          Enumerable.t({:ok, stream_item()} | {:error, Error.t()})
+  def stream_file(path, opts \\ []) do
+    FtDexParser.Stream.stream_file(path, opts)
+  end
+
+  @doc """
+  Lazily parses any enumerable of binary chunks (arbitrary chunk boundaries,
+  including single-byte chunks), yielding `{:ok, %Header{} | sub_message() | %Trailer{}}`
+  tuples and halting on the first `{:error, %FtDexParser.Error{}}`.
+  """
+  @spec parse_stream(Enumerable.t(binary()), keyword()) ::
+          Enumerable.t({:ok, stream_item()} | {:error, Error.t()})
+  def parse_stream(chunks, opts \\ []) do
+    FtDexParser.Stream.parse_stream(chunks, opts)
+  end
+
+  @doc """
   Parses a single standalone data sub-message (without `ZHDR`/`ZTLR` envelope).
   """
   @spec parse_sub_message(binary(), keyword()) :: {:ok, File.sub_message()} | {:error, Error.t()}
   def parse_sub_message(binary, opts \\ []) when is_binary(binary) do
-    unknown_mode = get_unknown_mode!(opts)
+    line_endings = validate_line_endings!(opts)
+    unknown_mode = validate_unknown_mode!(opts)
 
+    if line_endings == :crlf do
+      case parse_sub_message_fast(binary, unknown_mode) do
+        {:ok, _} = ok -> ok
+        :error -> parse_sub_message_fields(binary, opts, unknown_mode)
+      end
+    else
+      parse_sub_message_fields(binary, opts, unknown_mode)
+    end
+  end
+
+  # --- Internal helpers shared with FtDexParser.Stream & differential tests ---
+
+  @doc false
+  def parser_for(type), do: Map.fetch(@message_parsers, type)
+
+  @doc false
+  def validate_line_endings!(opts) do
+    case Keyword.get(opts, :line_endings, :crlf) do
+      mode when mode in [:crlf, :any] ->
+        mode
+
+      other ->
+        raise ArgumentError,
+              "invalid :line_endings option #{inspect(other)}, expected :crlf or :any"
+    end
+  end
+
+  @doc false
+  def validate_unknown_mode!(opts) do
+    case Keyword.get(opts, :unknown_messages, :raw) do
+      mode when mode in [:raw, :error] ->
+        mode
+
+      other ->
+        raise ArgumentError,
+              "invalid :unknown_messages option #{inspect(other)}, expected :raw or :error"
+    end
+  end
+
+  @doc false
+  def parse_fields(binary, opts \\ []) when is_binary(binary) do
+    _ = validate_line_endings!(opts)
+    unknown_mode = validate_unknown_mode!(opts)
+    parse_fields(binary, opts, unknown_mode)
+  end
+
+  @doc false
+  def parse_sub_message_fields(binary, opts \\ []) when is_binary(binary) do
+    _ = validate_line_endings!(opts)
+    unknown_mode = validate_unknown_mode!(opts)
+    parse_sub_message_fields(binary, opts, unknown_mode)
+  end
+
+  @doc false
+  def decode_data_sub_message_fields(fields, response?, unknown_mode) do
+    decode_data_sub_message(fields, response?, unknown_mode)
+  end
+
+  # --- Single-pass CRLF binary cursor fast path ---
+
+  defp parse_fast(binary, unknown_mode) do
+    case Header.parse_bin(binary, 1) do
+      {:ok, %Header{item_number: 1} = header, rest, line} ->
+        parse_fast_body(rest, line, 2, Header.response?(header), unknown_mode, header, [])
+
+      _ ->
+        :error
+    end
+  end
+
+  defp parse_fast_body(
+         <<":79:/HSMT/ZTLR\r\n", _::binary>> = rest,
+         line,
+         expected_item,
+         _response?,
+         _unknown_mode,
+         header,
+         acc
+       )
+       when expected_item > 2 do
+    case Trailer.parse_bin(rest, line) do
+      {:ok, %Trailer{item_number: ^expected_item, item_count: ^expected_item} = trailer, <<>>,
+       _end_line} ->
+        {:ok, %File{header: header, messages: :lists.reverse(acc), trailer: trailer}}
+
+      _ ->
+        :error
+    end
+  end
+
+  defp parse_fast_body(
+         <<":79:/HSMT/ZTLR\r\n", _::binary>>,
+         _line,
+         _expected_item,
+         _response?,
+         _unknown_mode,
+         _header,
+         _acc
+       ) do
+    :error
+  end
+
+  defp parse_fast_body(rest, line, expected_item, response?, unknown_mode, header, acc) do
+    case CrestHeader.parse_bin(rest, line) do
+      {:ok, %CrestHeader{sub_message_type: type}, _body_rest, _body_line}
+      when type in @control_types ->
+        :error
+
+      {:ok, %CrestHeader{item_number: ^expected_item, item_response_number: rsq} = crest_header,
+       body_rest, body_line}
+      when (response? and not is_nil(rsq)) or (not response? and is_nil(rsq)) ->
+        case dispatch_fast(crest_header, body_rest, body_line, unknown_mode) do
+          {:ok, msg, <<":79:/HSMT/", _::binary>> = next_rest, next_line} ->
+            parse_fast_body(
+              next_rest,
+              next_line,
+              expected_item + 1,
+              response?,
+              unknown_mode,
+              header,
+              [msg | acc]
+            )
+
+          _ ->
+            :error
+        end
+
+      _ ->
+        :error
+    end
+  end
+
+  defp parse_sub_message_fast(binary, unknown_mode) do
+    case CrestHeader.parse_bin(binary, 1) do
+      {:ok, %CrestHeader{sub_message_type: type}, _body_rest, _body_line}
+      when type in @control_types ->
+        :error
+
+      {:ok, crest_header, body_rest, body_line} ->
+        case dispatch_fast(crest_header, body_rest, body_line, unknown_mode) do
+          {:ok, msg, <<>>, _end_line} -> {:ok, msg}
+          _ -> :error
+        end
+
+      :error ->
+        :error
+    end
+  end
+
+  defp dispatch_fast(%CrestHeader{sub_message_type: type} = header, body_rest, body_line, mode) do
+    case Map.fetch(@message_parsers, type) do
+      {:ok, parser} ->
+        parser.parse_bin(header, body_rest, body_line)
+
+      :error when mode == :raw ->
+        case Cursor.read_raw_fields(body_rest, body_line, []) do
+          {:ok, fields, rest, next_line} ->
+            {:ok, %RawSubMessage{header: header, fields: fields}, rest, next_line}
+
+          :error ->
+            :error
+        end
+
+      :error ->
+        :error
+    end
+  end
+
+  # --- Field-based parser (handles `:any` line endings and cold error diagnostics) ---
+
+  defp parse_fields(binary, opts, unknown_mode) do
+    with {:ok, fields} <- Field.tokenize(binary, opts),
+         {:ok, groups} <- Field.split_sub_messages(fields),
+         {:ok, header_fields, body_groups, trailer_fields} <- split_envelope(groups),
+         {:ok, header} <- Header.parse(header_fields),
+         :ok <- check_item_number(header.item_number, 1, first_line(header_fields)),
+         {:ok, messages, next_item} <-
+           parse_body_groups(body_groups, 2, Header.response?(header), unknown_mode, []),
+         {:ok, trailer} <- Trailer.parse(trailer_fields),
+         :ok <- check_item_number(trailer.item_number, next_item, first_line(trailer_fields)),
+         :ok <- check_item_count(trailer.item_count, next_item, first_line(trailer_fields)) do
+      {:ok, %File{header: header, messages: messages, trailer: trailer}}
+    end
+  end
+
+  defp parse_sub_message_fields(binary, opts, unknown_mode) do
     with {:ok, fields} <- Field.tokenize(binary, opts),
          {:ok, groups} <- Field.split_sub_messages(fields) do
       case groups do
@@ -281,17 +497,6 @@ defmodule FtDexParser do
   end
 
   defp check_response_consistency(_header, _response?, _line), do: :ok
-
-  defp get_unknown_mode!(opts) do
-    case Keyword.get(opts, :unknown_messages, :raw) do
-      mode when mode in [:raw, :error] ->
-        mode
-
-      other ->
-        raise ArgumentError,
-              "invalid :unknown_messages option #{inspect(other)}, expected :raw or :error"
-    end
-  end
 
   defp first_line([%Field{line: line} | _]), do: line
   defp last_line(fields), do: List.last(fields).line

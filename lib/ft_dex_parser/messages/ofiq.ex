@@ -7,6 +7,8 @@ defmodule FtDexParser.Messages.OFIQ do
   its `:79:/UFTQ/` sequence number. Omits `:79:/HFPI/` and `:79:/HDPI/`.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
 
   @enforce_keys [:header, :sequence_number]
@@ -44,4 +46,23 @@ defmodule FtDexParser.Messages.OFIQ do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template)
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "OFIQ",
+          version: 1,
+          item_response_number: nil,
+          function_participant_id: nil,
+          data_participant_id: nil
+        } = header,
+        bin,
+        line
+      ) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

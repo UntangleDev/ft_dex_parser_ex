@@ -8,6 +8,8 @@ defmodule FtDexParser.Messages.LRRQ do
   responses.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
   alias FtDexParser.Messages.CT0018
 
@@ -49,4 +51,24 @@ defmodule FtDexParser.Messages.LRRQ do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template)
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "LRRQ",
+          version: version,
+          item_response_number: nil,
+          function_participant_id: fpi,
+          data_participant_id: dpi
+        } = header,
+        bin,
+        line
+      )
+      when version in [1, 2] and not is_nil(fpi) and not is_nil(dpi) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

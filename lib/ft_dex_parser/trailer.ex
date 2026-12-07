@@ -3,7 +3,9 @@ defmodule FtDexParser.Trailer do
   File transfer trailer sub-message (`ZTLR`), per Section 3.2.3.
   """
 
-  alias FtDexParser.{Error, Field, Template, Types}
+  alias FtDexParser.{Cursor, Error, Field, Template, Types}
+
+  @valid_modes Map.keys(Types.modes()) |> Enum.sort()
 
   @enforce_keys [:sub_message_type, :version, :mode, :item_number, :item_count]
   defstruct [:sub_message_type, :version, :mode, :item_number, :item_count]
@@ -47,4 +49,27 @@ defmodule FtDexParser.Trailer do
   def parse([]) do
     {:error, Error.new(:invalid_trailer, "missing file transfer trailer ZTLR")}
   end
+
+  @doc false
+  def parse_bin(<<":79:/HSMT/ZTLR\r\n:79:/HVRN/", rest::binary>>, line) do
+    with {:ok, version, <<":79:/HMDE/", rest::binary>>} <- Cursor.fixed_n(rest, 3),
+         {:ok, mode, <<":79:/HSEQ/", rest::binary>>} when mode in @valid_modes <-
+           Cursor.fixed_a(rest, 1),
+         {:ok, item_number, <<":79:/NFTC/", rest::binary>>} <- Cursor.fixed_n(rest, 8),
+         {:ok, item_count, rest} <- Cursor.fixed_n(rest, 8) do
+      trailer = %__MODULE__{
+        sub_message_type: "ZTLR",
+        version: version,
+        mode: mode,
+        item_number: item_number,
+        item_count: item_count
+      }
+
+      {:ok, trailer, rest, line + 5}
+    else
+      _ -> :error
+    end
+  end
+
+  def parse_bin(_, _line), do: :error
 end

@@ -4,6 +4,8 @@ defmodule FtDexParser.Messages.LSRP do
   (Template `CT0018`, Chapter 21.2.9 of FTDex V29.0).
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
 
   @enforce_keys [:header, :transaction_id, :number_of_rurs]
@@ -45,4 +47,24 @@ defmodule FtDexParser.Messages.LSRP do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template)
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "LSRP",
+          version: 1,
+          item_response_number: rsq,
+          function_participant_id: fpi,
+          data_participant_id: dpi
+        } = header,
+        bin,
+        line
+      )
+      when not is_nil(rsq) and not is_nil(fpi) and not is_nil(dpi) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

@@ -6,6 +6,8 @@ defmodule FtDexParser.Field do
   terminated by CRLF (`\\r\\n`).
   """
 
+  import FtDexParser.Chars
+
   alias FtDexParser.Error
 
   @enforce_keys [:tag, :value, :line]
@@ -19,13 +21,6 @@ defmodule FtDexParser.Field do
           value: String.t(),
           line: pos_integer()
         }
-
-  # Code word group letters per Section 3.4.2.3(e).
-  @codeword_groups ~c"ACDEFHIMNRSTUV"
-
-  defguardp is_digit(c) when c in ?0..?9
-  defguardp is_upper(c) when c in ?A..?Z
-  defguardp is_upper_alnum(c) when is_upper(c) or is_digit(c)
 
   @doc """
   Returns the `{tag, codeword}` lookup key for a field.
@@ -259,7 +254,7 @@ defmodule FtDexParser.Field do
   defp parse_line(<<":79:", rest::binary>>, line_num) do
     case rest do
       <<"/", g, c1, c2, c3, "/", value::binary>>
-      when g in @codeword_groups and is_upper_alnum(c1) and is_upper_alnum(c2) and
+      when is_codeword_group(g) and is_upper_alnum(c1) and is_upper_alnum(c2) and
              is_upper_alnum(c3) ->
         {:ok,
          %__MODULE__{

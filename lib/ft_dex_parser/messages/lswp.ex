@@ -11,6 +11,8 @@ defmodule FtDexParser.Messages.LSWP do
     * `investor_details` (1+ `%CT0018.Investor{}`)
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
   alias FtDexParser.Messages.CT0018
   alias FtDexParser.Messages.CT0018.Investor
@@ -144,4 +146,29 @@ defmodule FtDexParser.Messages.LSWP do
       {:ok, struct!(__MODULE__, attrs)}
     end
   end
+
+  Compiler.defbody(:parse_body, @template,
+    blocks: %{
+      certificate_shapes: {:unwrap, :shape},
+      investor_details: {:struct, Investor}
+    }
+  )
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "LSWP",
+          version: 1,
+          item_response_number: rsq,
+          function_participant_id: fpi,
+          data_participant_id: dpi
+        } = header,
+        bin,
+        line
+      )
+      when not is_nil(rsq) and not is_nil(fpi) and not is_nil(dpi) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

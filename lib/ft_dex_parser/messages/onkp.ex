@@ -9,6 +9,8 @@ defmodule FtDexParser.Messages.ONKP do
   `block_count` (`:18A:`) pinpoint the erroneous field/occurrence.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
 
   @enforce_keys [
@@ -81,4 +83,22 @@ defmodule FtDexParser.Messages.ONKP do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template)
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "ONKP",
+          version: 1,
+          item_response_number: rsq
+        } = header,
+        bin,
+        line
+      )
+      when not is_nil(rsq) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

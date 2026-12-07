@@ -8,6 +8,8 @@ defmodule FtDexParser.Messages.OFNP do
   response to `OFTQ` / `OFIQ`.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
 
   @enforce_keys [:header, :sequence_number, :processed_timestamp, :event_number]
@@ -51,4 +53,22 @@ defmodule FtDexParser.Messages.OFNP do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template)
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "OFNP",
+          version: 1,
+          item_response_number: rsq
+        } = header,
+        bin,
+        line
+      )
+      when not is_nil(rsq) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

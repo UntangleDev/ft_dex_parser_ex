@@ -37,6 +37,21 @@ Currently implements:
 # Or from a binary
 {:ok, file} = FtDexParser.parse(raw_binary)
 
+# Stream a large FT DEX file lazily in constant memory (default 64 KiB chunks)
+"path/to/large_eod.dat"
+|> FtDexParser.stream_file()
+|> Stream.each(fn
+  {:ok, %FtDexParser.Header{} = header} -> IO.inspect(header)
+  {:ok, %FtDexParser.Messages.LPPP{} = lppp} -> IO.inspect(lppp)
+  {:ok, %FtDexParser.Trailer{} = trailer} -> IO.inspect(trailer)
+  {:ok, _other} -> :ok
+  {:error, %FtDexParser.Error{} = err} -> raise err
+end)
+|> Stream.run()
+
+# Or stream from any enumerable of binary chunks (arbitrary chunk boundaries)
+stream = FtDexParser.parse_stream(chunks)
+
 # Parse a standalone sub-message (with LF line endings allowed)
 {:ok, %FtDexParser.Messages.LPPP{} = lppp} =
   FtDexParser.parse_sub_message(snippet, line_endings: :any)

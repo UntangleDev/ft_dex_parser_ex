@@ -3,7 +3,9 @@ defmodule FtDexParser.Header do
   File transfer header sub-message (`ZHDR`), per Section 3.2.2.
   """
 
-  alias FtDexParser.{Error, Field, Template, Types}
+  alias FtDexParser.{Cursor, Error, Field, Template, Types}
+
+  @valid_modes Map.keys(Types.modes()) |> Enum.sort()
 
   @enforce_keys [
     :sub_message_type,
@@ -96,4 +98,44 @@ defmodule FtDexParser.Header do
   """
   @spec response?(t()) :: boolean()
   def response?(%__MODULE__{response_split_number: split}), do: split != nil
+
+  @doc false
+  def parse_bin(<<":79:/HSMT/ZHDR\r\n:79:/HVRN/", rest::binary>>, line) do
+    with {:ok, version, <<":79:/HMDE/", rest::binary>>} <- Cursor.fixed_n(rest, 3),
+         {:ok, mode, <<":79:/HSEQ/", rest::binary>>} when mode in @valid_modes <-
+           Cursor.fixed_a(rest, 1),
+         {:ok, item_number, rest} <- Cursor.fixed_n(rest, 8),
+         {:ok, split_num, more?, rest, line} <- parse_optional_split(rest, line + 4),
+         <<":79:/UFTQ/", rest::binary>> <- rest,
+         {:ok, seq_num, <<":79:/IUSE/", rest::binary>>} <- Cursor.sequence_number(rest),
+         {:ok, user_id, <<":79:/UOPR/", rest::binary>>} <- Cursor.bic(rest),
+         {:ok, operator_ref, rest} <- Cursor.max_upper_x(rest, 8) do
+      header = %__MODULE__{
+        sub_message_type: "ZHDR",
+        version: version,
+        mode: mode,
+        item_number: item_number,
+        response_split_number: split_num,
+        more_response_files: more?,
+        sequence_number: seq_num,
+        user_id: user_id,
+        operator_reference: operator_ref
+      }
+
+      {:ok, header, rest, line + 3}
+    else
+      _ -> :error
+    end
+  end
+
+  def parse_bin(_, _line), do: :error
+
+  defp parse_optional_split(<<":79:/HRSC/", rest::binary>>, line) do
+    case Cursor.response_split(rest) do
+      {:ok, {n, more?}, rest} -> {:ok, n, more?, rest, line + 1}
+      :error -> :error
+    end
+  end
+
+  defp parse_optional_split(rest, line), do: {:ok, nil, nil, rest, line}
 end

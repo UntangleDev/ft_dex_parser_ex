@@ -4,6 +4,8 @@ defmodule FtDexParser.Types do
   of the Euroclear UK & International File Transfer Data Exchange Manual v29.0.
   """
 
+  import FtDexParser.Chars
+
   alias FtDexParser.Money
 
   @type spec ::
@@ -44,28 +46,6 @@ defmodule FtDexParser.Types do
     "V" => "Trialling V",
     "N" => "Trialling N"
   }
-
-  defguardp is_digit(c) when c in ?0..?9
-  defguardp is_upper(c) when c in ?A..?Z
-  defguardp is_upper_alnum(c) when is_upper(c) or is_digit(c)
-
-  # SWIFT uppercase character set W (Section 3.5.2.1(b)(viii)-(ix) & Annex B).
-  defguardp is_swift_upper(c)
-            when is_upper_alnum(c) or
-                   c in [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
-
-  # CREST ASCII character set x (Annex B, excluding ", |, CR, LF).
-  defguardp is_crest_x(c) when c in 0x20..0x7E and c not in [?", ?|]
-
-  # CREST ASCII character set X (Annex B, as x without lowercase a-z).
-  defguardp is_crest_upper_x(c) when is_crest_x(c) and c not in ?a..?z
-
-  # CREST ASCII character set y (Annex B, excluding ", [, ], ^, `, |, }, ~, CR, LF).
-  defguardp is_crest_y(c)
-            when c in 0x20..0x7E and c not in [?", ?[, ?], ?^, ?`, ?|, ?}, ?~]
-
-  # CREST ASCII character set Y (Annex B, as y without lowercase a-z).
-  defguardp is_crest_upper_y(c) when is_crest_y(c) and c not in ?a..?z
 
   @doc """
   Returns the map of valid CREST message mode codes (Annex A2.975).

@@ -7,6 +7,8 @@ defmodule FtDexParser.Messages.OFTQ do
   Contains no body fields and omits `:79:/HFPI/` and `:79:/HDPI/`.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
 
   @enforce_keys [:header]
@@ -39,4 +41,23 @@ defmodule FtDexParser.Messages.OFTQ do
       {:ok, %__MODULE__{header: header}}
     end
   end
+
+  Compiler.defbody(:parse_body, [])
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "OFTQ",
+          version: 1,
+          item_response_number: nil,
+          function_participant_id: nil,
+          data_participant_id: nil
+        } = header,
+        bin,
+        line
+      ) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

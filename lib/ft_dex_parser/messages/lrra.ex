@@ -7,6 +7,8 @@ defmodule FtDexParser.Messages.LRRA do
   of a transfer for which an RUR has been taken.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
   alias FtDexParser.Messages.CT0018
 
@@ -64,4 +66,24 @@ defmodule FtDexParser.Messages.LRRA do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template)
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "LRRA",
+          version: 1,
+          item_response_number: nil,
+          function_participant_id: fpi,
+          data_participant_id: dpi
+        } = header,
+        bin,
+        line
+      )
+      when not is_nil(fpi) and not is_nil(dpi) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 end

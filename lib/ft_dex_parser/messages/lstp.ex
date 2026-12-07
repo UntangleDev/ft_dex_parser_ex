@@ -8,6 +8,8 @@ defmodule FtDexParser.Messages.LSTP do
   (`:79:/IDPS/`, `:79:/UDRA/`), never both.
   """
 
+  require FtDexParser.Template.Compiler, as: Compiler
+
   alias FtDexParser.{CrestHeader, Error, Field, Template}
   alias FtDexParser.Messages.CT0018
 
@@ -118,6 +120,31 @@ defmodule FtDexParser.Messages.LSTP do
       {:ok, struct!(__MODULE__, Map.put(attrs, :header, header))}
     end
   end
+
+  Compiler.defbody(:parse_body, @template,
+    exclusive: {
+      [:credit_party_stock_id, :credit_account_id],
+      [:debit_party_stock_id, :debit_account_id]
+    }
+  )
+
+  @doc false
+  def parse_bin(
+        %CrestHeader{
+          sub_message_type: "LSTP",
+          version: 1,
+          item_response_number: rsq,
+          function_participant_id: fpi,
+          data_participant_id: dpi
+        } = header,
+        bin,
+        line
+      )
+      when not is_nil(rsq) and not is_nil(fpi) and not is_nil(dpi) do
+    parse_body(header, bin, line)
+  end
+
+  def parse_bin(_, _, _), do: :error
 
   defp validate_single_side(attrs, body_fields, item_number, fallback_line) do
     has_credit? =

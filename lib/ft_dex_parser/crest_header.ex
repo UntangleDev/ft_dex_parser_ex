@@ -3,7 +3,9 @@ defmodule FtDexParser.CrestHeader do
   Common CREST Header present at the start of every data sub-message (Section 3.3.2).
   """
 
-  alias FtDexParser.{Error, Field, Template, Types}
+  alias FtDexParser.{Cursor, Error, Field, Template, Types}
+
+  @valid_modes Map.keys(Types.modes()) |> Enum.sort()
 
   @enforce_keys [:sub_message_type, :version, :mode, :item_number]
   defstruct [
@@ -55,6 +57,54 @@ defmodule FtDexParser.CrestHeader do
       {:ok, struct!(__MODULE__, attrs), rest}
     end
   end
+
+  @doc false
+  def parse_bin(<<":79:/HSMT/", rest::binary>>, line) do
+    with {:ok, type, <<":79:/HVRN/", rest::binary>>} <- Cursor.fixed_a(rest, 4),
+         {:ok, version, <<":79:/HMDE/", rest::binary>>} <- Cursor.fixed_n(rest, 3),
+         {:ok, mode, <<":79:/HSEQ/", rest::binary>>} when mode in @valid_modes <-
+           Cursor.fixed_a(rest, 1),
+         {:ok, item_number, rest} <- Cursor.fixed_n(rest, 8),
+         {:ok, rsq, rest, line} <- parse_optional_hrsq(rest, line + 4),
+         {:ok, fpi, dpi, rest, line} <- parse_optional_participants(rest, line) do
+      header = %__MODULE__{
+        sub_message_type: type,
+        version: version,
+        mode: mode,
+        item_number: item_number,
+        item_response_number: rsq,
+        function_participant_id: fpi,
+        data_participant_id: dpi
+      }
+
+      {:ok, header, rest, line}
+    else
+      _ -> :error
+    end
+  end
+
+  def parse_bin(_, _line), do: :error
+
+  defp parse_optional_hrsq(<<":79:/HRSQ/", rest::binary>>, line) do
+    case Cursor.fixed_n(rest, 8) do
+      {:ok, rsq, rest} -> {:ok, rsq, rest, line + 1}
+      :error -> :error
+    end
+  end
+
+  defp parse_optional_hrsq(rest, line), do: {:ok, nil, rest, line}
+
+  defp parse_optional_participants(<<":79:/HFPI/", rest::binary>>, line) do
+    with {:ok, fpi, <<":79:/HDPI/", rest::binary>>} <- Cursor.max_an(rest, 5),
+         {:ok, dpi, rest} <- Cursor.max_an(rest, 5) do
+      {:ok, fpi, dpi, rest, line + 2}
+    else
+      _ -> :error
+    end
+  end
+
+  defp parse_optional_participants(<<":79:/HDPI/", _::binary>>, _line), do: :error
+  defp parse_optional_participants(rest, line), do: {:ok, nil, nil, rest, line}
 
   @doc """
   Validates a parsed `%FtDexParser.CrestHeader{}` against message-specific rules.

@@ -158,4 +158,55 @@ defmodule FtDexParser.FuzzTest do
       assert {:error, %Error{}} = FtDexParser.parse(truncated)
     end
   end
+
+  property "compiled binary cursor matches field-based parser verbatim on valid, mutated, and adversarial inputs" do
+    check all(
+            raw <-
+              one_of([
+                map(Gen.valid_file_gen(), &elem(&1, 0)),
+                bind(Gen.valid_file_gen(), fn {r, _} -> Gen.mutate_binary_gen(r) end),
+                Gen.adversarial_wire_gen(),
+                binary(max_length: 256)
+              ]),
+            unknown <- member_of([:raw, :error]),
+            max_runs: @runs * 2
+          ) do
+      opts = [line_endings: :crlf, unknown_messages: unknown]
+      assert FtDexParser.parse(raw, opts) == FtDexParser.parse_fields(raw, opts)
+
+      assert FtDexParser.parse_sub_message(raw, opts) ==
+               FtDexParser.parse_sub_message_fields(raw, opts)
+    end
+  end
+
+  property "parse_stream/2 matches parse/2 across arbitrary random chunk boundaries" do
+    check all(
+            {raw_crlf, expected} <- Gen.valid_file_gen(),
+            chunk_sizes <- list_of(integer(1..48), min_length: 1, max_length: 20),
+            line_endings <- member_of([:crlf, :any]),
+            max_runs: @runs
+          ) do
+      raw = if line_endings == :any, do: String.replace(raw_crlf, "\r\n", "\n"), else: raw_crlf
+      chunks = split_by_sizes(raw, chunk_sizes)
+
+      expected_events =
+        Enum.map([expected.header | expected.messages] ++ [expected.trailer], &{:ok, &1})
+
+      assert Enum.to_list(
+               FtDexParser.parse_stream(chunks,
+                 line_endings: line_endings,
+                 unknown_messages: :error
+               )
+             ) == expected_events
+    end
+  end
+
+  defp split_by_sizes("", _sizes), do: []
+
+  defp split_by_sizes(bin, [s | rest]) when byte_size(bin) > s do
+    <<chunk::binary-size(^s), tail::binary>> = bin
+    [chunk | split_by_sizes(tail, rest ++ [s])]
+  end
+
+  defp split_by_sizes(bin, _sizes), do: [bin]
 end

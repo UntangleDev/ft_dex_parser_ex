@@ -194,6 +194,18 @@ batch_1k = wrap_file.(Enum.map(2..1001, lppp_v2_lines))
 {:ok, batch_1k_fields} = Field.tokenize(batch_1k)
 batch_5k = wrap_file.(Enum.map(2..5001, lppp_v2_lines))
 
+chunk_64k = fn bin ->
+  Stream.unfold(bin, fn
+    <<>> -> nil
+    <<part::binary-size(65_536), rest::binary>> -> {part, rest}
+    tail -> {tail, <<>>}
+  end)
+  |> Enum.to_list()
+end
+
+batch_1k_chunks = chunk_64k.(batch_1k)
+batch_5k_chunks = chunk_64k.(batch_5k)
+
 IO.puts("""
 Payload sizes:
   single LPPP v1 : #{byte_size(single_lppp_v1)} B
@@ -228,7 +240,17 @@ Benchee.run(
     "1k LPPP v2: tokenize only" => fn -> {:ok, _} = Field.tokenize(batch_1k) end,
     "1k LPPP v2: split only" => fn -> {:ok, _} = Field.split_sub_messages(batch_1k_fields) end,
     "1k LPPP v2: full parse" => fn -> {:ok, _} = FtDexParser.parse(batch_1k) end,
-    "5k LPPP v2: full parse" => fn -> {:ok, _} = FtDexParser.parse(batch_5k) end
+    "1k LPPP v2: stream (discard)" => fn ->
+      batch_1k_chunks
+      |> FtDexParser.parse_stream()
+      |> Enum.each(fn {:ok, _} -> :ok end)
+    end,
+    "5k LPPP v2: full parse" => fn -> {:ok, _} = FtDexParser.parse(batch_5k) end,
+    "5k LPPP v2: stream (discard)" => fn ->
+      batch_5k_chunks
+      |> FtDexParser.parse_stream()
+      |> Enum.each(fn {:ok, _} -> :ok end)
+    end
   },
   warmup: 1,
   time: 3,
