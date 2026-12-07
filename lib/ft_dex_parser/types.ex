@@ -20,7 +20,9 @@ defmodule FtDexParser.Types do
           | {:max_X, pos_integer()}
           | {:max_y, pos_integer()}
           | {:max_Y, pos_integer()}
+          | {:max_w, pos_integer()}
           | {:max_W, pos_integer()}
+          | {:max_q, pos_integer()}
           | {:max_Q, pos_integer()}
           | {:decimal, pos_integer()}
           | {:fixed_decimal, pos_integer(), pos_integer()}
@@ -182,6 +184,19 @@ defmodule FtDexParser.Types do
     end
   end
 
+  def parse(value, {:max_w, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST w characters, got #{inspect(value)}"}
+
+      not all_swift?(value) ->
+        {:error, "contains characters outside CREST w character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
   def parse(value, {:max_W, max}) when is_binary(value) do
     cond do
       byte_size(value) not in 1..max ->
@@ -189,6 +204,25 @@ defmodule FtDexParser.Types do
 
       not all_swift_upper?(value) ->
         {:error, "contains characters outside CREST W character set: #{inspect(value)}"}
+
+      true ->
+        {:ok, value}
+    end
+  end
+
+  def parse(value, {:max_q, max}) when is_binary(value) do
+    cond do
+      byte_size(value) not in 1..max ->
+        {:error, "expected 1..#{max} CREST q characters, got #{inspect(value)}"}
+
+      not all_swift?(value) ->
+        {:error, "contains characters outside CREST q character set: #{inspect(value)}"}
+
+      String.starts_with?(value, "/") or String.ends_with?(value, "/") ->
+        {:error, "CREST q component must not begin or end with '/': #{inspect(value)}"}
+
+      :binary.match(value, "//") != :nomatch ->
+        {:error, "CREST q component must not contain '//': #{inspect(value)}"}
 
       true ->
         {:ok, value}
@@ -537,6 +571,10 @@ defmodule FtDexParser.Types do
   defp all_spaces?(<<>>), do: true
   defp all_spaces?(<<?\s, rest::binary>>), do: all_spaces?(rest)
   defp all_spaces?(_), do: false
+
+  defp all_swift?(<<>>), do: true
+  defp all_swift?(<<c, rest::binary>>) when is_swift(c), do: all_swift?(rest)
+  defp all_swift?(_), do: false
 
   defp all_swift_upper?(<<>>), do: true
   defp all_swift_upper?(<<c, rest::binary>>) when is_swift_upper(c), do: all_swift_upper?(rest)

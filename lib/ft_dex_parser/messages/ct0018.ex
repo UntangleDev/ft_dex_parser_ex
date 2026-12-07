@@ -6,7 +6,8 @@ defmodule FtDexParser.Messages.CT0018 do
 
   defmodule Certificate do
     @moduledoc """
-    Stock deposit certificate occurrence within `LSDP` (`CT0018`).
+    Stock deposit certificate occurrence within `LSDP` (`CT0018`) and `ASDN` /
+    `ATXP` (`CT0020`).
 
     Per Section 21.2.4.2, both `:35E:` and `:35F:` tags are sent for each
     certificate, and either may be omitted of data (`nil`).
@@ -22,8 +23,9 @@ defmodule FtDexParser.Messages.CT0018 do
 
   defmodule Investor do
     @moduledoc """
-    Investor name and address occurrence within `LSDP` and `LSWP` (`CT0018`) and
-    `HIDA`, `HIAA`, and `HPIA` (`CT0009`).
+    Investor name and address occurrence within `LSDP` and `LSWP` (`CT0018`),
+    `ASDN`, `ASWN`, and `ATXP` (`CT0020`), and `HIDA`, `HIAA`, and `HPIA`
+    (`CT0009`).
     """
 
     @enforce_keys [:investor_type, :name_investor, :address_line_1]

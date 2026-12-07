@@ -7,6 +7,17 @@ defmodule FtDexParser do
 
     * File envelope: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
     * Common CREST Header (`FtDexParser.CrestHeader`)
+    * Chapter 10 — Core Transactions:
+      - `CT0020` Transactions (Ch. 10.2): `ADVN` (v008), `AATN` (v007),
+        `ACDN` (v003), `ALNN` (v004), `ARAN` (v001/v002), `ASDN` (v005),
+        `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001),
+        `ARTN` (v004), `AXDN` (v004), `ARCN` (v002), `ASTN` (v002),
+        `AESN` (v001), `ARPN` (v002), `ASBN` (v001), `APYN` (v001),
+        `ATXA` (v006), `ATXD` (v001), `ATXP` (v018), `ATSQ` (v003)
+      - `CT0023` Transaction Request (Ch. 10.3): `ATXQ` (v018)
+      - `CT0026` Transaction Status (Ch. 10.4): `ATHQ` (v003), `ATSP` (v003)
+      - `CT0052` Stock Movements (Ch. 10.5): `ASMQ` (v002), `ASMP` (v002)
+      - `CT0102` Failed Transactions (Ch. 10.6): `AFTQ` (v001), `AFTP` (v001)
     * Chapter 15 — Other Transaction Messages:
       - `CT0019` Stock Deposit Certificates (Ch. 15.2): `ASCN` (v001), `ASCD` (v001)
       - `CT0028` Buyer Accept (Ch. 15.3): `ABAN` (v002)
@@ -54,22 +65,51 @@ defmodule FtDexParser do
   alias FtDexParser.{CrestHeader, Cursor, Error, Field, File, Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
+    AATN,
     ABAN,
     ABTP,
     ABTQ,
+    ACDN,
     ACXP,
     ACXQ,
+    ADVN,
     AEAD,
     AEAN,
+    AESN,
+    AFEN,
+    AFTP,
+    AFTQ,
+    ALNN,
+    APYN,
+    ARAN,
+    ARCN,
+    ARPN,
+    ARTN,
+    ASBN,
     ASCD,
     ASCN,
+    ASDN,
+    ASMP,
+    ASMQ,
+    ASTN,
+    ASWN,
+    ATEN,
+    ATHQ,
     ATMP,
     ATMQ,
+    ATSP,
+    ATSQ,
+    ATXA,
+    ATXD,
+    ATXP,
+    ATXQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AUSN,
     AVCA,
+    AXDN,
     FSRP,
     FSRQ,
     HIAA,
@@ -99,6 +139,40 @@ defmodule FtDexParser do
   @control_types ["ZHDR", "ZTLR"]
 
   @message_parsers %{
+    # CT0020 – Transactions (Chapter 10.2)
+    "ADVN" => ADVN,
+    "AATN" => AATN,
+    "ACDN" => ACDN,
+    "ALNN" => ALNN,
+    "ARAN" => ARAN,
+    "ASDN" => ASDN,
+    "ASWN" => ASWN,
+    "ATEN" => ATEN,
+    "AFEN" => AFEN,
+    "AUSN" => AUSN,
+    "ARTN" => ARTN,
+    "AXDN" => AXDN,
+    "ARCN" => ARCN,
+    "ASTN" => ASTN,
+    "AESN" => AESN,
+    "ARPN" => ARPN,
+    "ASBN" => ASBN,
+    "APYN" => APYN,
+    "ATXA" => ATXA,
+    "ATXD" => ATXD,
+    "ATXP" => ATXP,
+    "ATSQ" => ATSQ,
+    # CT0023 – Transaction Request (Chapter 10.3)
+    "ATXQ" => ATXQ,
+    # CT0026 – Transaction Status (Chapter 10.4)
+    "ATHQ" => ATHQ,
+    "ATSP" => ATSP,
+    # CT0052 – Stock Movements (Chapter 10.5)
+    "ASMQ" => ASMQ,
+    "ASMP" => ASMP,
+    # CT0102 – Failed Transactions (Chapter 10.6)
+    "AFTQ" => AFTQ,
+    "AFTP" => AFTP,
     # CT0019 – Stock Deposit Certificates (Chapter 15.2)
     "ASCN" => ASCN,
     "ASCD" => ASCD,

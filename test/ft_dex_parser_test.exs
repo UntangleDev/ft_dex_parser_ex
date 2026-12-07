@@ -403,8 +403,8 @@ defmodule FtDexParserTest do
 
     test "parses mixed file with unimplemented message + LPPP v1 + LPPP v2 and rejects unknown when configured" do
       unimplemented = [
-        ":79:/HSMT/ATXP",
-        ":79:/HVRN/018",
+        ":79:/HSMT/ZZZZ",
+        ":79:/HVRN/001",
         ":79:/HMDE/L",
         ":79:/HSEQ/00000002",
         ":79:/HRSQ/00000002",

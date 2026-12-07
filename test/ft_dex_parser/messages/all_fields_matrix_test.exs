@@ -1,8 +1,9 @@
 defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   @moduledoc """
-  Parametric field-by-field coverage across all 40 supported message types
-  (44 versioned templates across Chapters 15, 21, 26, and 27) plus every Annex A
-  enum code.
+  Parametric field-by-field coverage across all 47 non-CT0020 message types
+  (51 versioned templates across `CT0023`–`CT0102`, Ch. 15, Ch. 21, Ch. 26, and
+  Ch. 27) plus every Annex A enum code. All 22 `CT0020` message types (23
+  versioned templates) are covered parametrically in `FtDexParser.Messages.Ch10Test`.
   """
 
   use ExUnit.Case, async: true
@@ -17,10 +18,17 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
     ACXQ,
     AEAD,
     AEAN,
+    AFTP,
+    AFTQ,
     ASCD,
     ASCN,
+    ASMP,
+    ASMQ,
+    ATHQ,
     ATMP,
     ATMQ,
+    ATSP,
+    ATXQ,
     AUBD,
     AUBN,
     AUBP,
@@ -906,6 +914,117 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
            %Money{currency: "GBP", amount: Decimal.new("6.55")}, "GBPN6,55"},
           {":79:/VCGA/", :charge_amount, :optional_nullable, "GBPN12,50",
            %Money{currency: "GBP", amount: Decimal.new("-12.50")}, "GBP-12,50"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ATXQ,
+        type: "ATXQ",
+        version: 18,
+        bad_version: 17,
+        direction: :request,
+        participant_id: :required,
+        fields: [],
+        tail: [":79:/ITXN/TXN1", ":20:REF1", ":18A:1"]
+      },
+      %{
+        mod: ATHQ,
+        type: "ATHQ",
+        version: 3,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "TXN0123456789ABC", "TXN0123456789ABC",
+           "bad"},
+          {":20:", :transaction_reference, :optional, "HISTREF-1", "HISTREF-1", "/BAD"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ATSP,
+        type: "ATSP",
+        version: 3,
+        bad_version: 2,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :required, "TXN0123456789ABC", "TXN0123456789ABC",
+           "TXN-1"},
+          {":20:", :transaction_reference, :optional, "STATREF-1", "STATREF-1", "REF//1"},
+          {":79:/CTXS/", :transaction_status, :required, "E", "E", "L"},
+          {":79:/CPTS/", :party_transaction_status, :required, "I", "I", "O"},
+          {":79:/CCTS/", :counterparty_transaction_status, :required, "M", "M", "W"},
+          {":79:/SSCH/", :status_changed_timestamp, :required, ts, ts_val, "20250917"},
+          {":79:/CTXT/", :transaction_type, :required, "DEL", "DEL", "ZZZ"},
+          {":79:/NSDN/", :stock_deposit_link_drop_number, :optional, "9999", 9999, "10000"},
+          {":79:/FPTU/", :pending_transaction_update, :required, "Y", true, "X"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ASMQ,
+        type: "ASMQ",
+        version: 2,
+        bad_version: 1,
+        direction: :request,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :optional, "STR0123456789ABC", "STR0123456789ABC",
+           "STR-1"},
+          {":20:", :transaction_reference, :optional, "MOVREF-1", "MOVREF-1", "REF/"}
+        ],
+        tail: []
+      },
+      %{
+        mod: ASMP,
+        type: "ASMP",
+        version: 2,
+        bad_version: 1,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/ITXN/", :transaction_id, :required, "STR0123456789ABC", "STR0123456789ABC",
+           "str1"},
+          {":20:", :transaction_reference, :optional, "MOVREF-1", "MOVREF-1", "/BAD"},
+          {":83C:", :account_id, :required_nullable, "ACC01", "ACC01", "BAD 1"},
+          {":79:/CTXT/", :transaction_type, :required, "STR", "STR", "BAD"},
+          {":35B:", :isin, :required, "ISIN GB0010020041", "GB0010020041", "GB0010020041"},
+          {":35A:", :quantity, :required, "1000,50", Decimal.new("1000.50"), "1000"},
+          {":23:", :debit_or_credit, :required, "CREDIT", "CREDIT", "BOTH"}
+        ],
+        tail: []
+      },
+      %{
+        mod: AFTQ,
+        type: "AFTQ",
+        version: 1,
+        bad_version: 2,
+        direction: :request,
+        participant_id: :required,
+        fields: [],
+        tail: []
+      },
+      %{
+        mod: AFTP,
+        type: "AFTP",
+        version: 1,
+        bad_version: 2,
+        direction: :response,
+        participant_id: :required,
+        fields: [
+          {":79:/NSPB/", :sequence_priority_band, :required, "90", 90, "100"},
+          {":79:/NSRP/", :sequence_resource_priority, :required, "50", 50, "100"},
+          {":79:/EISD/", :intended_settlement_date, :required, date, date_val, "20250230"},
+          {":79:/VSAM/", :sequence_amount, :required, "1234567890123456,78",
+           Decimal.new("1234567890123456.78"), "12345678901234567,00"},
+          {":79:/ITXN/", :transaction_id, :required, "TXN0123456789ABC", "TXN0123456789ABC",
+           "TXN-1"},
+          {":20:", :transaction_reference, :optional, "FAILREF-1", "FAILREF-1", "FAIL//1"},
+          {":79:/CTXT/", :transaction_type, :required, "DEL", "DEL", "ZZZ"},
+          {":79:/ICOP/", :counterparty_id, :optional, "CPTY1", "CPTY1", "CPTY12"},
+          {":79:/CSFR/", :sse_failure_reason, :required, "SEC", "SEC", "NONE"},
+          {":79:/FFRX/", :fail_received, :required, "N", false, "1"}
         ],
         tail: []
       }

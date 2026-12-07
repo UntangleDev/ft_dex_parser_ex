@@ -7,22 +7,51 @@ defmodule FtDexParser.File do
   alias FtDexParser.{Header, RawSubMessage, Trailer}
 
   alias FtDexParser.Messages.{
+    AATN,
     ABAN,
     ABTP,
     ABTQ,
+    ACDN,
     ACXP,
     ACXQ,
+    ADVN,
     AEAD,
     AEAN,
+    AESN,
+    AFEN,
+    AFTP,
+    AFTQ,
+    ALNN,
+    APYN,
+    ARAN,
+    ARCN,
+    ARPN,
+    ARTN,
+    ASBN,
     ASCD,
     ASCN,
+    ASDN,
+    ASMP,
+    ASMQ,
+    ASTN,
+    ASWN,
+    ATEN,
+    ATHQ,
     ATMP,
     ATMQ,
+    ATSP,
+    ATSQ,
+    ATXA,
+    ATXD,
+    ATXP,
+    ATXQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AUSN,
     AVCA,
+    AXDN,
     FSRP,
     FSRQ,
     HIAA,
@@ -53,7 +82,36 @@ defmodule FtDexParser.File do
   defstruct [:header, :messages, :trailer]
 
   @type sub_message ::
-          ASCN.t()
+          ADVN.t()
+          | AATN.t()
+          | ACDN.t()
+          | ALNN.t()
+          | ARAN.t()
+          | ASDN.t()
+          | ASWN.t()
+          | ATEN.t()
+          | AFEN.t()
+          | AUSN.t()
+          | ARTN.t()
+          | AXDN.t()
+          | ARCN.t()
+          | ASTN.t()
+          | AESN.t()
+          | ARPN.t()
+          | ASBN.t()
+          | APYN.t()
+          | ATXA.t()
+          | ATXD.t()
+          | ATXP.t()
+          | ATSQ.t()
+          | ATXQ.t()
+          | ATHQ.t()
+          | ATSP.t()
+          | ASMQ.t()
+          | ASMP.t()
+          | AFTQ.t()
+          | AFTP.t()
+          | ASCN.t()
           | ASCD.t()
           | ABAN.t()
           | ACXQ.t()

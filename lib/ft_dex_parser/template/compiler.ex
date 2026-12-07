@@ -131,6 +131,19 @@ defmodule FtDexParser.Template.Compiler do
     line_var = Macro.var(:line, __MODULE__)
     acc_var = Macro.var(:acc, __MODULE__)
     count_var = Macro.var(:count, __MODULE__)
+    start_line_var = Macro.var(:start_line, __MODULE__)
+
+    all_optional? =
+      Enum.all?(item_template, fn {_key, _attr, presence, _type} ->
+        presence in [:optional, :optional_nullable]
+      end)
+
+    fixed_vars =
+      if all_optional? do
+        [acc_var, count_var, start_line_var]
+      else
+        [acc_var, count_var]
+      end
 
     final_expr = fn acc_vars ->
       item_expr =
@@ -147,13 +160,26 @@ defmodule FtDexParser.Template.Compiler do
             Map.fetch!(acc_vars, {:val, attr})
         end
 
-      quote do
-        unquote(loop_fun)(
-          unquote(bin_var),
-          unquote(line_var),
-          [unquote(item_expr) | unquote(acc_var)],
-          unquote(count_var) + 1
-        )
+      recurse_expr =
+        quote do
+          unquote(loop_fun)(
+            unquote(bin_var),
+            unquote(line_var),
+            [unquote(item_expr) | unquote(acc_var)],
+            unquote(count_var) + 1
+          )
+        end
+
+      if all_optional? do
+        quote do
+          if unquote(line_var) == unquote(start_line_var) do
+            :error
+          else
+            unquote(recurse_expr)
+          end
+        end
+      else
+        recurse_expr
       end
     end
 
@@ -161,7 +187,7 @@ defmodule FtDexParser.Template.Compiler do
       build_step_chain(
         loop_fun,
         item_template,
-        [acc_var, count_var],
+        fixed_vars,
         MapSet.new(),
         bin_var,
         line_var,
@@ -175,6 +201,13 @@ defmodule FtDexParser.Template.Compiler do
         quote(do: declared == unquote(count_var))
       else
         quote(do: declared == unquote(count_var) and unquote(count_var) >= unquote(min_count))
+      end
+
+    start_args =
+      if all_optional? do
+        [bin_var, line_var, acc_var, count_var, line_var]
+      else
+        [bin_var, line_var, acc_var, count_var]
       end
 
     quote do
@@ -199,12 +232,7 @@ defmodule FtDexParser.Template.Compiler do
              unquote(acc_var),
              unquote(count_var)
            ) do
-        unquote(first_step)(
-          unquote(bin_var),
-          unquote(line_var),
-          unquote(acc_var),
-          unquote(count_var)
-        )
+        unquote(first_step)(unquote_splicing(start_args))
       end
 
       unquote_splicing(step_defs)
@@ -541,8 +569,13 @@ defmodule FtDexParser.Template.Compiler do
   defp scan_expr({:max_Y, max}, var),
     do: quote(do: Cursor.max_upper_y(unquote(var), unquote(max)))
 
+  defp scan_expr({:max_w, max}, var), do: quote(do: Cursor.max_w(unquote(var), unquote(max)))
+
   defp scan_expr({:max_W, max}, var),
     do: quote(do: Cursor.max_upper_w(unquote(var), unquote(max)))
+
+  defp scan_expr({:max_q, max}, var),
+    do: quote(do: Cursor.max_lower_q(unquote(var), unquote(max)))
 
   defp scan_expr({:max_Q, max}, var), do: quote(do: Cursor.max_q(unquote(var), unquote(max)))
   defp scan_expr({:decimal, max}, var), do: quote(do: Cursor.decimal(unquote(var), unquote(max)))

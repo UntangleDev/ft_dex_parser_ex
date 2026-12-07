@@ -11,7 +11,7 @@ defmodule FtDexParser.FuzzTest do
   use ExUnitProperties
 
   alias FtDexParser.{Cursor, Error, Field, File, Types}
-  alias FtDexParser.Messages.{ABTP, CT0018, CT0221, FSRP}
+  alias FtDexParser.Messages.{ABTP, ASMP, CT0018, CT0020, CT0221, FSRP}
   alias FtDexParser.Test.Generators, as: Gen
 
   @moduletag :fuzz
@@ -27,6 +27,7 @@ defmodule FtDexParser.FuzzTest do
     {:fixed_a, 2},
     {:fixed_a, 4},
     {:max_a, 5},
+    {:fixed_an, 2},
     {:fixed_an, 12},
     {:max_an, 5},
     {:max_an, 16},
@@ -38,10 +39,13 @@ defmodule FtDexParser.FuzzTest do
     {:max_X, 21},
     {:max_y, 35},
     {:max_Y, 8},
+    {:max_w, 35},
     {:max_W, 16},
+    {:max_q, 34},
     {:max_Q, 16},
     {:decimal, 15},
     {:fixed_decimal, 3, 2},
+    {:fixed_decimal, 16, 2},
     :flag,
     :date,
     :time,
@@ -56,6 +60,11 @@ defmodule FtDexParser.FuzzTest do
     {:enum, {:fixed_a, 1}, Types.modes()},
     {:enum, {:fixed_a, 1}, CT0018.registration_request_statuses()},
     {:enum, {:fixed_a, 3}, CT0018.transaction_types()},
+    {:enum, {:fixed_a, 1}, CT0020.party_transaction_statuses()},
+    {:enum, {:fixed_a, 4}, CT0020.csdr_transaction_types()},
+    {:enum, {:max_an, 4}, CT0020.sse_failure_reasons()},
+    {:enum, {:max_s, 1}, CT0020.reg_s_certifications()},
+    {:enum, {:max_a, 6}, ASMP.debit_or_credit_values()},
     {:enum, {:fixed_a, 1}, CT0221.reg_batch_statuses()},
     {:enum, {:fixed_a, 1}, ABTP.transaction_statuses()},
     {:enum, {:fixed_a, 1}, FSRP.security_statuses()},

@@ -6,23 +6,53 @@ defmodule FtDexParser.Test.Generators do
   alias FtDexParser.{CrestHeader, Header, Money, Trailer, Types}
 
   alias FtDexParser.Messages.{
+    AATN,
     ABAN,
     ABTP,
     ABTQ,
+    ACDN,
     ACXP,
     ACXQ,
+    ADVN,
     AEAD,
     AEAN,
+    AESN,
+    AFEN,
+    AFTP,
+    AFTQ,
+    ALNN,
+    APYN,
+    ARAN,
+    ARCN,
+    ARPN,
+    ARTN,
+    ASBN,
     ASCD,
     ASCN,
+    ASDN,
+    ASMP,
+    ASMQ,
+    ASTN,
+    ASWN,
+    ATEN,
+    ATHQ,
     ATMP,
     ATMQ,
+    ATSP,
+    ATSQ,
+    ATXA,
+    ATXD,
+    ATXP,
+    ATXQ,
     AUBD,
     AUBN,
     AUBP,
     AUBQ,
+    AUSN,
     AVCA,
+    AXDN,
     CT0018,
+    CT0020,
     CT0221,
     FSRP,
     FSRQ,
@@ -52,9 +82,11 @@ defmodule FtDexParser.Test.Generators do
 
   alias FtDexParser.Messages.ABAN.Acceptance
   alias FtDexParser.Messages.AEAD.Rejection
+  alias FtDexParser.Messages.ATXQ.Selection
   alias FtDexParser.Messages.CT0018.{Certificate, Investor}
 
   @upper Enum.to_list(?A..?Z)
+  @lower Enum.to_list(?a..?z)
   @digits Enum.to_list(?0..?9)
   @upper_alnum @upper ++ @digits
   @crest_x Enum.filter(0x20..0x7E, &(&1 not in [?", ?|]))
@@ -62,6 +94,7 @@ defmodule FtDexParser.Test.Generators do
   @crest_y Enum.filter(0x20..0x7E, &(&1 not in [?", ?[, ?], ?^, ?`, ?|, ?}, ?~]))
   @crest_upper_y Enum.filter(@crest_y, &(&1 not in ?a..?z))
   @swift_upper @upper_alnum ++ [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
+  @swift @swift_upper ++ @lower
 
   @known_tags [
     ":79:/HSMT/",
@@ -178,15 +211,72 @@ defmodule FtDexParser.Test.Generators do
     ":79:/EBSD/",
     ":79:/VSTP/",
     ":79:/VCGA/",
+    ":79:/EESD/",
+    ":79:/CTSU/",
+    ":79:/DBRF/",
+    ":79:/FNGM/",
+    ":79:/FNCC/",
+    ":79:/CBGC/",
+    ":79:/CTRO/",
+    ":79:/FSRV/",
+    ":79:/USHR/",
+    ":79:/ERRD/",
+    ":79:/VIRT/",
+    ":79:/VRPM/",
+    ":79:/FBSB/",
+    ":79:/FBII/",
+    ":79:/FIDH/",
+    ":79:/UTRF/",
+    ":79:/TTRD/",
+    ":79:/FSPP/",
+    ":79:/FIND/",
+    ":79:/DPRT/",
+    ":79:/CTSS/",
+    ":79:/VSTC/",
+    ":79:/FNDL/",
+    ":79:/RDRE/",
+    ":79:/NSDN/",
+    ":79:/IOTX/",
+    ":79:/IPTX/",
+    ":79:/UOTR/",
+    ":79:/UPTR/",
+    ":79:/CMCI/",
+    ":79:/DCML/",
+    ":79:/CDCP/",
+    ":79:/CTRM/",
+    ":79:/NSTI/",
+    ":79:/FPTU/",
+    ":79:/CSFR/",
+    ":79:/IPOT/",
+    ":79:/FRSC/",
+    ":79:/CBLT/",
+    ":79:/DCLR/",
+    ":79:/CPTS/",
+    ":79:/CCTS/",
+    ":79:/CCTT/",
+    ":79:/CCMT/",
+    ":79:/CPYT/",
+    ":79:/SSCH/",
+    ":79:/IICD/",
+    ":79:/DUC1/",
+    ":79:/NSPB/",
+    ":79:/NSRP/",
+    ":79:/VSAM/",
+    ":79:/FFRX/",
     ":18A:",
     ":20:",
+    ":23:",
+    ":26E:",
     ":31C:",
+    ":31F:",
+    ":31P:",
     ":32B:",
     ":35A:",
     ":35B:",
     ":35E:",
     ":35F:",
     ":36:",
+    ":37J:",
     ":60B:",
     ":67A:",
     ":83C:"
@@ -195,6 +285,35 @@ defmodule FtDexParser.Test.Generators do
   @sub_types [
     "ZHDR",
     "ZTLR",
+    "ADVN",
+    "AATN",
+    "ACDN",
+    "ALNN",
+    "ARAN",
+    "ASDN",
+    "ASWN",
+    "ATEN",
+    "AFEN",
+    "AUSN",
+    "ARTN",
+    "AXDN",
+    "ARCN",
+    "ASTN",
+    "AESN",
+    "ARPN",
+    "ASBN",
+    "APYN",
+    "ATXA",
+    "ATXD",
+    "ATXP",
+    "ATSQ",
+    "ATXQ",
+    "ATHQ",
+    "ATSP",
+    "ASMQ",
+    "ASMP",
+    "AFTQ",
+    "AFTP",
     "ASCN",
     "ASCD",
     "ABAN",
@@ -235,8 +354,7 @@ defmodule FtDexParser.Test.Generators do
     "HIDA",
     "HIAA",
     "HPIA",
-    "ATXP",
-    "ADVN"
+    "ZZZZ"
   ]
 
   # --- Primitive component generators ---
@@ -290,7 +408,16 @@ defmodule FtDexParser.Test.Generators do
 
   def max_y(max), do: ascii_string(@crest_y, 1, max)
   def max_upper_y(max), do: ascii_string(@crest_upper_y, 1, max)
+  def max_w(max), do: ascii_string(@swift, 1, max)
   def max_upper_w(max), do: ascii_string(@swift_upper, 1, max)
+
+  def max_lower_q(max) do
+    filter(ascii_string(@swift, 1, max), fn s ->
+      not String.starts_with?(s, "/") and
+        not String.ends_with?(s, "/") and
+        :binary.match(s, "//") == :nomatch
+    end)
+  end
 
   def max_q(max) do
     filter(ascii_string(@swift_upper, 1, max), fn s ->
@@ -492,6 +619,31 @@ defmodule FtDexParser.Test.Generators do
 
   def request_message_gen(item_number) do
     one_of([
+      ct0020_gen(ADVN, "ADVN", [8], :request, item_number),
+      ct0020_gen(AATN, "AATN", [7], :request, item_number),
+      ct0020_gen(ACDN, "ACDN", [3], :request, item_number),
+      ct0020_gen(ALNN, "ALNN", [4], :request, item_number),
+      ct0020_gen(ARAN, "ARAN", [1, 2], :request, item_number),
+      ct0020_gen(ASDN, "ASDN", [5], :request, item_number),
+      ct0020_gen(ASWN, "ASWN", [5], :request, item_number),
+      ct0020_gen(ATEN, "ATEN", [1], :request, item_number),
+      ct0020_gen(AFEN, "AFEN", [1], :request, item_number),
+      ct0020_gen(AUSN, "AUSN", [1], :request, item_number),
+      ct0020_gen(ARTN, "ARTN", [4], :request, item_number),
+      ct0020_gen(AXDN, "AXDN", [4], :request, item_number),
+      ct0020_gen(ARCN, "ARCN", [2], :request, item_number),
+      ct0020_gen(ASTN, "ASTN", [2], :request, item_number),
+      ct0020_gen(AESN, "AESN", [1], :request, item_number),
+      ct0020_gen(ARPN, "ARPN", [2], :request, item_number),
+      ct0020_gen(ASBN, "ASBN", [1], :request, item_number),
+      ct0020_gen(APYN, "APYN", [1], :request, item_number),
+      ct0020_gen(ATXA, "ATXA", [6], :request, item_number),
+      ct0020_gen(ATXD, "ATXD", [1], :request, item_number),
+      ct0020_gen(ATSQ, "ATSQ", [3], :request, item_number),
+      atxq_gen(item_number),
+      athq_gen(item_number),
+      asmq_gen(item_number),
+      aftq_gen(item_number),
       ascn_gen(item_number),
       ascd_gen(item_number),
       aban_gen(item_number),
@@ -521,6 +673,10 @@ defmodule FtDexParser.Test.Generators do
 
   def response_message_gen(item_number) do
     one_of([
+      ct0020_gen(ATXP, "ATXP", [18], :response, item_number),
+      atsp_gen(item_number),
+      asmp_gen(item_number),
+      aftp_gen(item_number),
       acxp_gen(item_number),
       atmp_gen(item_number),
       lppp_gen(item_number),
@@ -1974,6 +2130,352 @@ defmodule FtDexParser.Test.Generators do
         ])
 
       {h_lines ++ b_lines, struct!(AVCA, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp ct0020_gen(mod, type, versions, direction, item_number) do
+    bind(crest_header_gen(type, versions, direction, :required, item_number), fn {h_lines, hdr} ->
+      template = mod.__template__(hdr.version)
+      entry_gens = Enum.map(template, &ct0020_entry_gen/1)
+
+      map(fixed_list(entry_gens), fn parts ->
+        {b_lines, attrs} =
+          Enum.reduce(parts, {[], %{header: hdr}}, fn {ls, k, v}, {la, aa} ->
+            {la ++ ls, Map.put(aa, k, v)}
+          end)
+
+        {h_lines ++ b_lines, struct!(mod, attrs)}
+      end)
+    end)
+  end
+
+  defp ct0020_entry_gen({:block, attr, min_count, item_tpl}) do
+    all_optional? =
+      Enum.all?(item_tpl, fn {_, _, p, _} -> p in [:optional, :optional_nullable] end)
+
+    cfg = Map.fetch!(CT0020.block_configs(), attr)
+
+    item_gen =
+      item_tpl
+      |> Enum.with_index()
+      |> Enum.map(fn {{key, iattr, ipres, itype}, idx} ->
+        map(field_presence_gen(key, ipres, itype), fn
+          :omit -> nil
+          {line, val} -> {idx, line, iattr, val}
+        end)
+      end)
+      |> fixed_list()
+      |> map(&Enum.reject(&1, fn x -> is_nil(x) end))
+
+    item_gen =
+      if all_optional? do
+        # Guarantee each candidate occurrence has at least one field; fall back to first field if empty
+        {k0, a0, p0, t0} = hd(item_tpl)
+
+        bind(item_gen, fn
+          [] ->
+            fallback =
+              if p0 == :optional_nullable do
+                one_of([constant({"", nil}), value_for_type_gen(t0)])
+              else
+                value_for_type_gen(t0)
+              end
+
+            map(fallback, fn {w, v} -> [{0, fmt_prefix(k0) <> w, a0, v}] end)
+
+          non_empty ->
+            constant(non_empty)
+        end)
+      else
+        item_gen
+      end
+
+    map(list_of(item_gen, min_length: min_count, max_length: 3), fn raw_items ->
+      # Merge consecutive non-overlapping items in all-optional blocks to match greedy wire grouping
+      grouped =
+        if all_optional? do
+          merge_greedy_items(raw_items)
+        else
+          raw_items
+        end
+
+      lines =
+        Enum.flat_map(grouped, fn item -> Enum.map(item, &elem(&1, 1)) end) ++
+          [":18A:#{length(grouped)}"]
+
+      structs =
+        Enum.map(grouped, fn item ->
+          m = Map.new(item, fn {_idx, _line, iattr, val} -> {iattr, val} end)
+
+          case cfg do
+            {:struct, smod} -> struct!(smod, m)
+            {:unwrap, iattr} -> Map.fetch!(m, iattr)
+          end
+        end)
+
+      {lines, attr, structs}
+    end)
+  end
+
+  defp ct0020_entry_gen({key, attr, pres, type_spec}) do
+    map(field_presence_gen(key, pres, type_spec), fn
+      :omit -> {[], attr, nil}
+      {line, val} -> {[line], attr, val}
+    end)
+  end
+
+  defp merge_greedy_items([]), do: []
+
+  defp merge_greedy_items([first | rest]) do
+    rest
+    |> Enum.reduce([first], fn cur, [prev | tail] ->
+      prev_last = prev |> List.last() |> elem(0)
+      cur_first = cur |> hd() |> elem(0)
+
+      if cur_first > prev_last do
+        [prev ++ cur | tail]
+      else
+        [cur, prev | tail]
+      end
+    end)
+    |> Enum.reverse()
+  end
+
+  defp field_presence_gen(key, :required, type_spec) do
+    prefix = fmt_prefix(key)
+    map(value_for_type_gen(type_spec), fn {w, v} -> {prefix <> w, v} end)
+  end
+
+  defp field_presence_gen(key, :required_nullable, type_spec) do
+    prefix = fmt_prefix(key)
+
+    frequency([
+      {3, map(value_for_type_gen(type_spec), fn {w, v} -> {prefix <> w, v} end)},
+      {1, constant({prefix, nil})}
+    ])
+  end
+
+  defp field_presence_gen(key, :optional, type_spec) do
+    prefix = fmt_prefix(key)
+
+    frequency([
+      {2, constant(:omit)},
+      {1, map(value_for_type_gen(type_spec), fn {w, v} -> {prefix <> w, v} end)}
+    ])
+  end
+
+  defp field_presence_gen(key, :optional_nullable, type_spec) do
+    prefix = fmt_prefix(key)
+
+    frequency([
+      {3, constant(:omit)},
+      {2, map(value_for_type_gen(type_spec), fn {w, v} -> {prefix <> w, v} end)},
+      {1, constant({prefix, nil})}
+    ])
+  end
+
+  defp value_for_type_gen({:fixed_n, len}),
+    do: map(ascii_string(@digits, len, len), &{&1, String.to_integer(&1)})
+
+  defp value_for_type_gen({:max_n, max}), do: max_n(max)
+  defp value_for_type_gen({:fixed_a, len}), do: map(fixed_a(len), &{&1, &1})
+  defp value_for_type_gen({:max_a, max}), do: map(ascii_string(@upper, 1, max), &{&1, &1})
+
+  defp value_for_type_gen({:fixed_an, len}),
+    do: map(ascii_string(@upper_alnum, len, len), &{&1, &1})
+
+  defp value_for_type_gen({:max_an, max}), do: map(max_an(max), &{&1, &1})
+  defp value_for_type_gen({:max_s, max}), do: map(max_s(max), &{&1, &1})
+  defp value_for_type_gen({:max_x, max}), do: map(max_x(min(max, 35)), &{&1, &1})
+  defp value_for_type_gen({:max_X, max}), do: map(max_upper_x(max), &{&1, &1})
+  defp value_for_type_gen({:max_y, max}), do: map(max_y(min(max, 35)), &{&1, &1})
+  defp value_for_type_gen({:max_Y, max}), do: map(max_upper_y(max), &{&1, &1})
+  defp value_for_type_gen({:max_w, max}), do: map(max_w(max), &{&1, &1})
+  defp value_for_type_gen({:max_W, max}), do: map(max_upper_w(max), &{&1, &1})
+  defp value_for_type_gen({:max_q, max}), do: map(max_lower_q(min(max, 35)), &{&1, &1})
+  defp value_for_type_gen({:max_Q, max}), do: map(max_q(max), &{&1, &1})
+  defp value_for_type_gen({:decimal, max}), do: map(decimal_gen(max), fn {w, d, _} -> {w, d} end)
+
+  defp value_for_type_gen({:fixed_decimal, mi, mf}),
+    do: map(fixed_decimal_gen(mi, mf), fn {w, d, _} -> {w, d} end)
+
+  defp value_for_type_gen(:flag), do: flag_gen()
+  defp value_for_type_gen(:date), do: date_gen()
+  defp value_for_type_gen(:time), do: time_gen()
+  defp value_for_type_gen(:timestamp), do: timestamp_gen()
+  defp value_for_type_gen(:isin), do: isin_gen()
+  defp value_for_type_gen(:bic), do: map(bic_gen(), &{&1, &1})
+  defp value_for_type_gen(:unsigned_amount), do: money_gen()
+  defp value_for_type_gen(:signed_amount), do: signed_money_gen()
+  defp value_for_type_gen({:enum, _base, m}), do: map(member_of(Map.keys(m)), &{&1, &1})
+
+  defp fmt_prefix({"79", cw}), do: ":79:/#{cw}/"
+  defp fmt_prefix({tag, nil}), do: ":#{tag}:"
+
+  defp atxq_gen(item_number) do
+    sel_gen =
+      tuple({
+        one_of([constant({"", nil}), map(max_an(16), &{&1, &1})]),
+        one_of([constant({"", nil}), map(max_q(16), &{&1, &1})])
+      })
+      |> map(fn {{tw, t}, {rw, r}} ->
+        {[":79:/ITXN/#{tw}", ":20:#{rw}"],
+         %Selection{transaction_id: t, transaction_reference: r}}
+      end)
+
+    map(
+      tuple({
+        crest_header_gen("ATXQ", [18], :request, :required, item_number),
+        list_of(sel_gen, min_length: 1, max_length: 4)
+      }),
+      fn {{h_lines, hdr}, sels} ->
+        lines = h_lines ++ Enum.flat_map(sels, &elem(&1, 0)) ++ [":18A:#{length(sels)}"]
+        {lines, %ATXQ{header: hdr, selections: Enum.map(sels, &elem(&1, 1))}}
+      end
+    )
+  end
+
+  defp athq_gen(item_number), do: txn_id_ref_gen("ATHQ", ATHQ, [3], item_number)
+  defp asmq_gen(item_number), do: txn_id_ref_gen("ASMQ", ASMQ, [2], item_number)
+
+  defp txn_id_ref_gen(type, mod, versions, item_number) do
+    map(
+      tuple({
+        crest_header_gen(type, versions, :request, :required, item_number),
+        opt(max_an(16)),
+        opt(max_q(16))
+      }),
+      fn {{h_lines, hdr}, itxn, ref} ->
+        {b_lines, attrs} =
+          build_fields([
+            {:opt, ":79:/ITXN/", :transaction_id, itxn},
+            {:opt, ":20:", :transaction_reference, ref}
+          ])
+
+        {h_lines ++ b_lines, struct!(mod, Map.put(attrs, :header, hdr))}
+      end
+    )
+  end
+
+  defp atsp_gen(item_number) do
+    cpts_gen = member_of(Map.keys(CT0020.party_transaction_statuses()))
+
+    fixed_list([
+      crest_header_gen("ATSP", [3], :response, :required, item_number),
+      max_an(16),
+      opt(max_q(16)),
+      ctxs_gen(),
+      cpts_gen,
+      cpts_gen,
+      timestamp_gen(),
+      ctxt_gen(),
+      opt(max_n(4)),
+      flag_gen()
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                itxn,
+                ref,
+                ctxs,
+                cpts,
+                ccts,
+                {ssch_w, ssch},
+                ctxt,
+                nsdn,
+                {fptu_w, fptu}
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:req, ":79:/CTXS/", :transaction_status, ctxs, ctxs},
+          {:req, ":79:/CPTS/", :party_transaction_status, cpts, cpts},
+          {:req, ":79:/CCTS/", :counterparty_transaction_status, ccts, ccts},
+          {:req, ":79:/SSCH/", :status_changed_timestamp, ssch_w, ssch},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+          {:opt_pair, ":79:/NSDN/", :stock_deposit_link_drop_number, nsdn},
+          {:req, ":79:/FPTU/", :pending_transaction_update, fptu_w, fptu}
+        ])
+
+      {h_lines ++ b_lines, struct!(ATSP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp asmp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("ASMP", [2], :response, :required, item_number),
+      max_an(16),
+      opt(max_q(16)),
+      nullable_s(8),
+      ctxt_gen(),
+      isin_gen(),
+      decimal_gen(15),
+      member_of(["CREDIT", "DEBIT"])
+    ])
+    |> map(fn [{h_lines, hdr}, itxn, ref, {aw, a}, ctxt, {iw, i}, {qw, q, _}, dc] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:req, ":83C:", :account_id, aw, a},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+          {:req, ":35B:", :isin, iw, i},
+          {:req, ":35A:", :quantity, qw, q},
+          {:req, ":23:", :debit_or_credit, dc, dc}
+        ])
+
+      {h_lines ++ b_lines, struct!(ASMP, Map.put(attrs, :header, hdr))}
+    end)
+  end
+
+  defp aftq_gen(item_number) do
+    map(crest_header_gen("AFTQ", [1], :request, :required, item_number), fn {h_lines, hdr} ->
+      {h_lines, %AFTQ{header: hdr}}
+    end)
+  end
+
+  defp aftp_gen(item_number) do
+    fixed_list([
+      crest_header_gen("AFTP", [1], :response, :required, item_number),
+      max_n(2),
+      max_n(2),
+      date_gen(),
+      fixed_decimal_gen(16, 2),
+      max_an(16),
+      opt(max_q(16)),
+      ctxt_gen(),
+      opt(max_an(5)),
+      member_of(Map.keys(CT0020.sse_failure_reasons())),
+      flag_gen()
+    ])
+    |> map(fn [
+                {h_lines, hdr},
+                {nspb_w, nspb},
+                {nsrp_w, nsrp},
+                {eisd_w, eisd},
+                {vsam_w, vsam, _},
+                itxn,
+                ref,
+                ctxt,
+                icop,
+                csfr,
+                {ffrx_w, ffrx}
+              ] ->
+      {b_lines, attrs} =
+        build_fields([
+          {:req, ":79:/NSPB/", :sequence_priority_band, nspb_w, nspb},
+          {:req, ":79:/NSRP/", :sequence_resource_priority, nsrp_w, nsrp},
+          {:req, ":79:/EISD/", :intended_settlement_date, eisd_w, eisd},
+          {:req, ":79:/VSAM/", :sequence_amount, vsam_w, vsam},
+          {:req, ":79:/ITXN/", :transaction_id, itxn, itxn},
+          {:opt, ":20:", :transaction_reference, ref},
+          {:req, ":79:/CTXT/", :transaction_type, ctxt, ctxt},
+          {:opt, ":79:/ICOP/", :counterparty_id, icop},
+          {:req, ":79:/CSFR/", :sse_failure_reason, csfr, csfr},
+          {:req, ":79:/FFRX/", :fail_received, ffrx_w, ffrx}
+        ])
+
+      {h_lines ++ b_lines, struct!(AFTP, Map.put(attrs, :header, hdr))}
     end)
   end
 

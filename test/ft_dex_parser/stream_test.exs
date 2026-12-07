@@ -102,9 +102,9 @@ defmodule FtDexParser.StreamTest do
       ":79:/MINV/Jane Doe",
       ":79:/ALN1/1 Main St",
       ":18A:1",
-      # 6: Unknown message (ATXP)
-      ":79:/HSMT/ATXP",
-      ":79:/HVRN/018",
+      # 6: Unknown message (ZZZZ)
+      ":79:/HSMT/ZZZZ",
+      ":79:/HVRN/001",
       ":79:/HMDE/L",
       ":79:/HSEQ/00000006",
       ":79:/HRSQ/00000005",

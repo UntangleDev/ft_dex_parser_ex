@@ -79,6 +79,21 @@ defmodule FtDexParser.TypesTest do
       assert {:error, _} = Types.parse("1", :flag)
     end
 
+    test "CREST w and q formats (SWIFT mixed-case)" do
+      assert {:ok, "/Ref//2025a/"} = Types.parse("/Ref//2025a/", {:max_w, 16})
+      assert {:ok, "   "} = Types.parse("   ", {:max_w, 16})
+      assert {:error, _} = Types.parse("", {:max_w, 16})
+      assert {:error, _} = Types.parse("Ref_01", {:max_w, 16})
+      assert {:error, _} = Types.parse("12345678901234567", {:max_w, 16})
+
+      assert {:ok, "Ref/2025:a+B"} = Types.parse("Ref/2025:a+B", {:max_q, 16})
+      assert {:error, _} = Types.parse("/ref01", {:max_q, 16})
+      assert {:error, _} = Types.parse("ref01/", {:max_q, 16})
+      assert {:error, _} = Types.parse("ref//01", {:max_q, 16})
+      assert {:error, _} = Types.parse("ref_01", {:max_q, 16})
+      assert {:error, _} = Types.parse("12345678901234567", {:max_q, 16})
+    end
+
     test "CREST W format (SWIFT uppercase, permits leading/trailing '/' and '//')" do
       assert {:ok, "PROXYREF-01"} = Types.parse("PROXYREF-01", {:max_W, 16})
       assert {:ok, "/REF//2025/"} = Types.parse("/REF//2025/", {:max_W, 16})
@@ -305,7 +320,9 @@ defmodule FtDexParser.TypesTest do
             {:max_X, 10},
             {:max_y, 10},
             {:max_Y, 10},
+            {:max_w, 10},
             {:max_W, 10},
+            {:max_q, 10},
             {:max_Q, 10},
             {:max_s, 10}
           ] do
@@ -331,6 +348,10 @@ defmodule FtDexParser.TypesTest do
         expected_q? =
           b in ?A..?Z or b in ?0..?9 or b in [?\s, ?/, ?-, ??, ?:, ?(, ?), ?., ?,, ?', ?+]
 
+        expected_swift? = expected_q? or b in ?a..?z
+
+        assert match?({:ok, _}, Types.parse(s, {:max_w, 5})) == expected_swift?
+        assert match?({:ok, _}, Types.parse(s, {:max_q, 5})) == expected_swift?
         assert match?({:ok, _}, Types.parse(s, {:max_W, 5})) == expected_q?
         assert match?({:ok, _}, Types.parse(s, {:max_Q, 5})) == expected_q?
       end

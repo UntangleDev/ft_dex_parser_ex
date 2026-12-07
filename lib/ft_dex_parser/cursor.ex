@@ -245,6 +245,22 @@ defmodule FtDexParser.Cursor do
 
   defp scan_max_upper_y(_, _, _, _), do: :error
 
+  def max_w(<<c, rest::binary>> = orig, max) when is_swift(c) and max >= 1 do
+    scan_max_w(rest, orig, max - 1, 1)
+  end
+
+  def max_w(_, _), do: :error
+
+  defp scan_max_w(<<"\r\n", rest::binary>>, orig, _rem, len) do
+    {:ok, binary_part(orig, 0, len), rest}
+  end
+
+  defp scan_max_w(<<c, rest::binary>>, orig, rem, len) when rem > 0 and is_swift(c) do
+    scan_max_w(rest, orig, rem - 1, len + 1)
+  end
+
+  defp scan_max_w(_, _, _, _), do: :error
+
   def max_upper_w(<<c, rest::binary>> = orig, max) when is_swift_upper(c) and max >= 1 do
     scan_max_upper_w(rest, orig, max - 1, 1)
   end
@@ -261,6 +277,28 @@ defmodule FtDexParser.Cursor do
   end
 
   defp scan_max_upper_w(_, _, _, _), do: :error
+
+  def max_lower_q(<<c, rest::binary>> = orig, max)
+      when is_swift(c) and c != ?/ and max >= 1 do
+    scan_max_lower_q(rest, orig, max - 1, 1, false)
+  end
+
+  def max_lower_q(_, _), do: :error
+
+  defp scan_max_lower_q(<<"\r\n", rest::binary>>, orig, _rem, len, false) do
+    {:ok, binary_part(orig, 0, len), rest}
+  end
+
+  defp scan_max_lower_q(<<"/", rest::binary>>, orig, rem, len, false) when rem > 0 do
+    scan_max_lower_q(rest, orig, rem - 1, len + 1, true)
+  end
+
+  defp scan_max_lower_q(<<c, rest::binary>>, orig, rem, len, _prev_slash?)
+       when rem > 0 and is_swift(c) and c != ?/ do
+    scan_max_lower_q(rest, orig, rem - 1, len + 1, false)
+  end
+
+  defp scan_max_lower_q(_, _, _, _, _), do: :error
 
   def max_q(<<c, rest::binary>> = orig, max) when is_swift_upper(c) and c != ?/ and max >= 1 do
     scan_max_q(rest, orig, max - 1, 1, false)

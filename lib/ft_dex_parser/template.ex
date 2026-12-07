@@ -394,6 +394,7 @@ defmodule FtDexParser.Template do
            attr,
            item_template,
            first_key,
+           false,
            rest_specs,
            full_template,
            remaining_specs,
@@ -658,6 +659,7 @@ defmodule FtDexParser.Template do
            attr,
            item_template,
            first_key,
+           true,
            rest_specs,
            full_template,
            remaining_specs,
@@ -687,6 +689,7 @@ defmodule FtDexParser.Template do
          attr,
          item_template,
          first_key,
+         first_required?,
          rest_specs,
          full_template,
          remaining_specs,
@@ -700,14 +703,14 @@ defmodule FtDexParser.Template do
     {outer_seen, outer_skipped} = partition_prefix_keys(full_template, remaining_specs, outer_acc)
 
     {prev_seen, prev_skipped} =
-      if prev_item do
+      if first_required? and prev_item != nil do
         partition_prefix_keys(item_template, [], prev_item)
       else
         {MapSet.new(), MapSet.new()}
       end
 
     cond do
-      next_key != first_key and MapSet.member?(prev_seen, next_key) ->
+      first_required? and next_key != first_key and MapSet.member?(prev_seen, next_key) ->
         label = Field.format_key(next_field)
 
         {:error,
@@ -719,7 +722,7 @@ defmodule FtDexParser.Template do
            item_number: item_number
          )}
 
-      MapSet.member?(prev_skipped, next_key) ->
+      first_required? and MapSet.member?(prev_skipped, next_key) ->
         label = Field.format_key(next_field)
 
         {:error,

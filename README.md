@@ -8,6 +8,15 @@ Currently implements:
 - Repeating-block template engine with `:18A:` block count verification (Chapter 4.3.1)
 - File envelope parsing and validation: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
 - Common CREST Header (`FtDexParser.CrestHeader`)
+- **Chapter 10 — Core Transactions** (complete chapter):
+  - **Template `CT0020` — Transactions** (Chapter 10.2, shared `CT0020.Participant`, `CT0020.StockMovement`, `CT0020.CashMovement`, `CT0020.CrossBorderParty`, plus reused `CT0018.Certificate` and `CT0018.Investor`):
+    - `ADVN` (v008), `AATN` (v007), `ACDN` (v003), `ALNN` (v004), `ARAN` (v001, v002), `ASDN` (v005), `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001)
+    - `ARTN` (v004), `AXDN` (v004), `ARCN` (v002), `ASTN` (v002), `AESN` (v001), `ARPN` (v002), `ASBN` (v001), `APYN` (v001)
+    - `ATXA` (v006), `ATXD` (v001), `ATXP` (v018), `ATSQ` (v003)
+  - **Template `CT0023` — Transaction Request** (Chapter 10.3): `ATXQ` (v018, with repeating `ATXQ.Selection` block)
+  - **Template `CT0026` — Transaction Status** (Chapter 10.4): `ATHQ` (v003), `ATSP` (v003)
+  - **Template `CT0052` — Stock Movements** (Chapter 10.5): `ASMQ` (v002), `ASMP` (v002)
+  - **Template `CT0102` — Failed Transactions** (Chapter 10.6): `AFTQ` (v001), `AFTP` (v001)
 - **Chapter 15 — Other Transaction Messages** (complete chapter):
   - **Template `CT0019` — Stock Deposit Certificates** (Chapter 15.2): `ASCN` (v001), `ASCD` (v001)
   - **Template `CT0028` — Buyer Accept** (Chapter 15.3): `ABAN` (v002, with repeating acceptance block)
