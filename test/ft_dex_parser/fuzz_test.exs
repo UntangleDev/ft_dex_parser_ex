@@ -11,7 +11,7 @@ defmodule FtDexParser.FuzzTest do
   use ExUnitProperties
 
   alias FtDexParser.{Cursor, Error, Field, File, Types}
-  alias FtDexParser.Messages.{ABTP, ASMP, CT0018, CT0020, CT0212, CT0221, FSRP}
+  alias FtDexParser.Messages.{ABTP, ASMP, CT0018, CT0020, CT0212, CT0221, FSRP, QFCQ}
   alias FtDexParser.Test.Generators, as: Gen
 
   @moduletag :fuzz
@@ -71,7 +71,8 @@ defmodule FtDexParser.FuzzTest do
     {:enum, {:fixed_a, 1}, FSRP.security_statuses()},
     {:enum, {:fixed_a, 1}, FSRP.full_recon_statuses()},
     {:enum, {:fixed_a, 1}, CT0212.transaction_report_statuses()},
-    {:enum, {:max_y, 1}, CT0212.instrument_identifier_types()}
+    {:enum, {:max_y, 1}, CT0212.instrument_identifier_types()},
+    {:enum, {:fixed_a, 1}, QFCQ.file_change_categories()}
   ]
 
   defp assert_valid_result({:ok, _}), do: :ok

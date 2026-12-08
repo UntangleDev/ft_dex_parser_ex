@@ -110,6 +110,8 @@ defmodule FtDexParser do
       `FSRQ` (v001)
     * Template `CT0227` — Security Reconciliation Response (Chapter 21.8):
       `FSRP` (v001)
+    * Template `CT0014` — File Changes (Chapter 25.2):
+      `QFCQ` (v023/v024/v025)
     * Template `CT0015` — Status Requests / File-Ack Messages (Chapter 26.2):
       `OFTQ` (v001), `OFTP` (v001), `OFNP` (v001), `OFIQ` (v001),
       `OAKP` (v001), `ONKP` (v001)
@@ -347,6 +349,7 @@ defmodule FtDexParser do
     OFTP,
     OFTQ,
     ONKP,
+    QFCQ,
     QSPP,
     QSPQ
   }
@@ -600,6 +603,8 @@ defmodule FtDexParser do
     # CT0226 / CT0227 – Security Reconciliation (Chapters 21.7–21.8)
     "FSRQ" => FSRQ,
     "FSRP" => FSRP,
+    # CT0014 – File Changes (Chapter 25.2)
+    "QFCQ" => QFCQ,
     # CT0015 – Status Requests / File-Ack Messages (Chapter 26.2)
     "OFTQ" => OFTQ,
     "OFTP" => OFTP,

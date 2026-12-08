@@ -213,6 +213,7 @@ defmodule FtDexParser.File do
     OFTP,
     OFTQ,
     ONKP,
+    QFCQ,
     QSPP,
     QSPQ
   }
@@ -415,6 +416,7 @@ defmodule FtDexParser.File do
           | ABTP.t()
           | FSRQ.t()
           | FSRP.t()
+          | QFCQ.t()
           | OFTQ.t()
           | OFTP.t()
           | OFNP.t()

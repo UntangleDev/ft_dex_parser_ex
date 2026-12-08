@@ -312,6 +312,9 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.FSRQ,
           FtDexParser.Messages.FSRP
         ],
+        "CT0014 – File Changes": [
+          FtDexParser.Messages.QFCQ
+        ],
         "CT0015 – Status & File-Ack": [
           FtDexParser.Messages.OFTQ,
           FtDexParser.Messages.OFTP,

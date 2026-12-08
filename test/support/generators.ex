@@ -219,6 +219,7 @@ defmodule FtDexParser.Test.Generators do
     OFTP,
     OFTQ,
     ONKP,
+    QFCQ,
     QSPP,
     QSPQ
   }
@@ -706,6 +707,8 @@ defmodule FtDexParser.Test.Generators do
     ":79:/DSCH/",
     ":79:/ICSB/",
     ":79:/DRVE/",
+    ":79:/CFCC/",
+    ":79:/TFCT/",
     ":18A:",
     ":20:",
     ":23:",
@@ -926,6 +929,7 @@ defmodule FtDexParser.Test.Generators do
     "ABTP",
     "FSRQ",
     "FSRP",
+    "QFCQ",
     "OFTQ",
     "OFTP",
     "OFNP",
@@ -1395,6 +1399,7 @@ defmodule FtDexParser.Test.Generators do
       aubq_gen(item_number),
       abtq_gen(item_number),
       fsrq_gen(item_number),
+      template_msg_gen(QFCQ, "QFCQ", [23, 24, 25], :request, :forbidden, item_number),
       oftq_gen(item_number),
       ofiq_gen(item_number),
       hida_gen(item_number),

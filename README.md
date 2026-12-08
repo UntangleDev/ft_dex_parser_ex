@@ -101,6 +101,8 @@ Currently implements:
     - `FSRQ` (v001) — Security Reconciliation Request
   - **Template `CT0227` — Security Reconciliation Response** (Chapter 21.8):
     - `FSRP` (v001) — Security Reconciliation Response
+- **Chapter 25 — File Changes** (complete chapter, **Template `CT0014`**):
+  - `QFCQ` (v023, v024, v025) — File Changes Request
 - **Template `CT0015` — Status Requests / File-Ack Messages** (Chapter 26.2):
   - `OFTQ` (v001) — File Transfer Request
   - `OFTP` (v001) — File Transfer Ack Response
