@@ -278,6 +278,82 @@ defmodule FtDexParser.FuzzTest do
     end
   end
 
+  property "Types.format/2 round-trips numeric and monetary types preserving exact sign and scale" do
+    check all(
+            {_dw, dec, dec_frac} <- Gen.decimal_gen(15),
+            {_sqw, sq, sq_frac, sq_sign} <- Gen.signed_quantity_gen(),
+            {_fdw, fd, fd_frac} <- Gen.fixed_decimal_gen(3, 6),
+            {_sfdw, sfd, sfd_frac, sfd_sign} <- Gen.signed_fixed_decimal_gen(13, 5),
+            {_uw, um} <- Gen.money_gen(),
+            {_sw, sm} <- Gen.signed_money_gen(),
+            max_runs: @runs * 2
+          ) do
+      assert {:ok, dw} = Types.format(dec, {:decimal, 15})
+      assert {:ok, ^dec} = Types.parse(dw, {:decimal, 15})
+      assert dec.exp == -dec_frac
+
+      assert {:ok, sqw} = Types.format(sq, :signed_quantity)
+      assert {:ok, ^sq} = Types.parse(sqw, :signed_quantity)
+      assert sq.exp == -sq_frac
+      assert sq.sign == sq_sign
+
+      assert {:ok, fdw} = Types.format(fd, {:fixed_decimal, 3, 6})
+      assert {:ok, ^fd} = Types.parse(fdw, {:fixed_decimal, 3, 6})
+      assert fd.exp == -fd_frac
+
+      assert {:ok, sfdw} = Types.format(sfd, {:signed_fixed_decimal, 13, 5})
+      assert {:ok, ^sfd} = Types.parse(sfdw, {:signed_fixed_decimal, 13, 5})
+      assert sfd.exp == -sfd_frac
+      assert sfd.sign == sfd_sign
+
+      assert {:ok, uw} = Types.format(um, :unsigned_amount)
+      assert {:ok, ^um} = Types.parse(uw, :unsigned_amount)
+
+      assert {:ok, sw} = Types.format(sm, :signed_amount)
+      assert {:ok, ^sm} = Types.parse(sw, :signed_amount)
+    end
+  end
+
+  property "every generated valid standalone message and complete file round-trips through Encoder" do
+    check all(
+            {_raw, expected_file} <- Gen.valid_file_gen(),
+            {_lines, expected_msg} <- Gen.any_message_gen(2),
+            max_runs: @runs * 2
+          ) do
+      assert {:ok, msg_crlf} =
+               FtDexParser.encode_sub_message(expected_msg, unknown_messages: :error)
+
+      assert {:ok, ^expected_msg} =
+               FtDexParser.parse_sub_message(msg_crlf, unknown_messages: :error)
+
+      assert {:ok, msg_lf} =
+               FtDexParser.encode_sub_message(expected_msg,
+                 line_endings: :lf,
+                 unknown_messages: :error
+               )
+
+      assert {:ok, ^expected_msg} =
+               FtDexParser.parse_sub_message(msg_lf,
+                 line_endings: :any,
+                 unknown_messages: :error
+               )
+
+      assert {:ok, file_crlf} = FtDexParser.encode(expected_file, unknown_messages: :error)
+      assert {:ok, ^expected_file} = FtDexParser.parse(file_crlf, unknown_messages: :error)
+      assert {:ok, ^expected_file} = FtDexParser.parse_fields(file_crlf, unknown_messages: :error)
+
+      items = [expected_file.header | expected_file.messages] ++ [expected_file.trailer]
+
+      streamed_bin =
+        items
+        |> FtDexParser.encode_stream(unknown_messages: :error)
+        |> Enum.map(fn {:ok, io} -> io end)
+        |> IO.iodata_to_binary()
+
+      assert streamed_bin == file_crlf
+    end
+  end
+
   defp split_by_sizes("", _sizes), do: []
 
   defp split_by_sizes(bin, [s | rest]) when byte_size(bin) > s do

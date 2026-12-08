@@ -14,6 +14,11 @@ by the compiled single-pass binary cursor with fallback field-parser parity.
 
 ### Added
 
+- **Wire encoder / serialiser** (`FtDexParser.Encoder` and `FtDexParser.Types.format/2`):
+  - Full `encode/2`, `encode!/2`, `encode_iodata/2`, `encode_file/3`, `encode_sub_message/2`, `encode_sub_message!/2`, `encode_sub_message_iodata/2`, and constant-memory `encode_stream/2` APIs exposed directly on `FtDexParser`
+  - Strict validation of headers, sequential item numbers, request/response `:79:/HRSQ/` consistency, `:18A:` block counts (`0..99`), `LSTP` mutual exclusion, and all 27 Annex A component specs (preserving exact `Decimal` sign, scale, and negative zero)
+  - Automatic `:optional_nullable` boundary anchoring for all-optional repeating blocks (`NDDA`, `ATXA`, `AXDN`), rejecting unrepresentable boundaries with `:empty_block_occurrence` / `:ambiguous_block_boundary`
+  - Validated `RawSubMessage` encoding with `unknown_messages: :raw | :error` and `:crlf` / `:lf` line endings
 - **Core component types and character sets** (`FtDexParser.Types` and compiled binary cursor):
   - `:signed_quantity` — Type 3 signed quantities (`[N]15d`) preserving exact wire sign (including `N0,00`) and scale
   - `:signed_amount` — Type 1 signed monetary amounts (`3a[N]15d`) returned as `%FtDexParser.Money{}`

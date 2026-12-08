@@ -1,7 +1,7 @@
 defmodule FtDexParser do
   @moduledoc """
-  Parser for the Euroclear UK & International (CREST) File Transfer Data Exchange
-  (FT DEX) messaging format (Manual Version 29.0).
+  Parser and wire encoder for the Euroclear UK & International (CREST) File
+  Transfer Data Exchange (FT DEX) messaging format (Manual Version 29.0).
 
   Currently provides typed parsing for:
 
@@ -162,7 +162,17 @@ defmodule FtDexParser do
     * `:unknown_messages` - `:raw` (default) or `:error`.
   """
 
-  alias FtDexParser.{CrestHeader, Cursor, Error, Field, File, Header, RawSubMessage, Trailer}
+  alias FtDexParser.{
+    CrestHeader,
+    Cursor,
+    Encoder,
+    Error,
+    Field,
+    File,
+    Header,
+    RawSubMessage,
+    Trailer
+  }
 
   alias FtDexParser.Messages.{
     AATN,
@@ -815,7 +825,72 @@ defmodule FtDexParser do
     end
   end
 
+  @doc """
+  Encodes a complete `%FtDexParser.File{}` (`ZHDR`, one or more data
+  sub-messages, and `ZTLR`) into a validated FT DEX wire binary.
+
+  ## Options
+
+    * `:line_endings` - `:crlf` (default, `\\r\\n` per Section 3.4.1.3) or `:lf`
+      (`\\n`).
+    * `:unknown_messages` - `:raw` (default) or `:error`.
+  """
+  @spec encode(File.t(), keyword()) :: {:ok, binary()} | {:error, Error.t()}
+  defdelegate encode(file, opts \\ []), to: Encoder
+
+  @doc """
+  Same as `encode/2`, raising `FtDexParser.Error` on failure.
+  """
+  @spec encode!(File.t(), keyword()) :: binary()
+  defdelegate encode!(file, opts \\ []), to: Encoder
+
+  @doc """
+  Encodes a complete `%FtDexParser.File{}` into validated IOdata.
+  """
+  @spec encode_iodata(File.t(), keyword()) :: {:ok, iodata()} | {:error, Error.t()}
+  defdelegate encode_iodata(file, opts \\ []), to: Encoder
+
+  @doc """
+  Encodes a complete `%FtDexParser.File{}` and writes it to `path`.
+  """
+  @spec encode_file(File.t(), Path.t(), keyword()) ::
+          :ok | {:error, Error.t() | Elixir.File.posix()}
+  defdelegate encode_file(file, path, opts \\ []), to: Encoder
+
+  @doc """
+  Encodes a single standalone data sub-message struct (without `ZHDR`/`ZTLR`)
+  into a validated FT DEX wire binary.
+  """
+  @spec encode_sub_message(File.sub_message(), keyword()) :: {:ok, binary()} | {:error, Error.t()}
+  defdelegate encode_sub_message(message, opts \\ []), to: Encoder
+
+  @doc """
+  Same as `encode_sub_message/2`, raising `FtDexParser.Error` on failure.
+  """
+  @spec encode_sub_message!(File.sub_message(), keyword()) :: binary()
+  defdelegate encode_sub_message!(message, opts \\ []), to: Encoder
+
+  @doc """
+  Encodes a single standalone data sub-message struct (without `ZHDR`/`ZTLR`)
+  into validated IOdata.
+  """
+  @spec encode_sub_message_iodata(File.sub_message(), keyword()) ::
+          {:ok, iodata()} | {:error, Error.t()}
+  defdelegate encode_sub_message_iodata(message, opts \\ []), to: Encoder
+
+  @doc """
+  Lazily encodes an enumerable of `%Header{}`, data sub-messages, and
+  `%Trailer{}` in constant memory, yielding `{:ok, iodata()}` per item and
+  halting immediately after the first `{:error, %FtDexParser.Error{}}`.
+  """
+  @spec encode_stream(Enumerable.t(stream_item()), keyword()) ::
+          Enumerable.t({:ok, iodata()} | {:error, Error.t()})
+  defdelegate encode_stream(items, opts \\ []), to: Encoder
+
   # --- Internal helpers shared with FtDexParser.Stream & differential tests ---
+
+  @doc false
+  def __message_parsers__, do: @message_parsers
 
   @doc false
   def parser_for(type), do: Map.fetch(@message_parsers, type)

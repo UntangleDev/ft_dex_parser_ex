@@ -32,7 +32,7 @@ defmodule FtDexParser.MixProject do
 
   # Run "mix help deps" to learn about dependencies.
   defp description do
-    "Elixir parser and streaming decoder for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) v29.0 messaging format."
+    "Elixir parser, wire encoder, and streaming decoder for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) v29.0 messaging format."
   end
 
   defp package do
@@ -55,6 +55,7 @@ defmodule FtDexParser.MixProject do
       groups_for_modules: [
         "Envelope & Core": [
           FtDexParser,
+          FtDexParser.Encoder,
           FtDexParser.File,
           FtDexParser.Header,
           FtDexParser.Trailer,

@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/hexpm/l/ft_dex_parser.svg)](https://github.com/UntangleDev/ft_dex_parser_ex/blob/main/LICENSE)
 [![CI](https://github.com/UntangleDev/ft_dex_parser_ex/actions/workflows/ci.yml/badge.svg)](https://github.com/UntangleDev/ft_dex_parser_ex/actions/workflows/ci.yml)
 
-Elixir parser for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) messaging format (**Version 29.0**).
+Elixir parser and wire encoder for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) messaging format (**Version 29.0**).
 
 Currently implements **16 of 28** data-message chapters (**72 of 99** main-body templates, **245 message types / 299 versioned templates**):
 
@@ -134,6 +134,7 @@ Currently implements **16 of 28** data-message chapters (**72 of 99** main-body 
   - **Template `CT0209` — Transaction Report Status Change Request** (Chapter 30.5): `ARSQ` (v001)
   - **Template `CT0210` — Transaction Report Status Change Response** (Chapter 30.6): `ARSP` (v001)
 - Exact `Decimal` values for unsigned/signed quantities and prices (`zd`, `n,n`, `[N]n,n`, Type 3 `[N]15d`), unit breakdowns, certificate shapes, and unsigned/signed `%FtDexParser.Money{}` amounts (Type 1 & Type 2, preserving wire scale)
+- Validated IOdata & binary wire encoder (`FtDexParser.Encoder`: `encode/2`, `encode_iodata/2`, `encode_file/3`, `encode_sub_message/2`, `encode_stream/2`) with `Types.format/2` round-trip guarantees across all implemented templates and `RawSubMessage`
 - Fallback `%FtDexParser.RawSubMessage{}` preservation for other message types
 
 ## Installation
@@ -179,12 +180,25 @@ stream = FtDexParser.parse_stream(chunks)
 # Reject unrecognized sub-message types instead of returning RawSubMessage
 {:error, %FtDexParser.Error{reason: :unsupported_message_type}} =
   FtDexParser.parse(raw_binary, unknown_messages: :error)
+
+# Encode a validated %FtDexParser.File{} or standalone sub-message back to CRLF wire bytes
+{:ok, wire_binary} = FtDexParser.encode(file)
+:ok = FtDexParser.encode_file(file, "path/to/outbound.dat")
+{:ok, snippet_binary} = FtDexParser.encode_sub_message(lppp)
+
+# Stream-encode large outbound files lazily in constant memory
+[file.header | file.messages]
+|> Stream.concat([file.trailer])
+|> FtDexParser.encode_stream()
+|> Stream.map(fn {:ok, iodata} -> iodata end)
+|> Stream.into(File.stream!("path/to/outbound.dat"))
+|> Stream.run()
 ```
 
 ## Options
 
-- `line_endings: :crlf | :any` — defaults to `:crlf` (strict per Section 3.4.1.3). Pass `:any` to accept `\n` line endings and an optional trailing newline.
-- `unknown_messages: :raw | :error` — defaults to `:raw`, returning `%FtDexParser.RawSubMessage{}` for unimplemented message types.
+- `line_endings` — defaults to `:crlf` (strict `\r\n` per Section 3.4.1.3). Pass `:any` when parsing to accept `\n` line endings and an optional trailing newline, or `:lf` when encoding to emit `\n`.
+- `unknown_messages: :raw | :error` — defaults to `:raw`, preserving/encoding `%FtDexParser.RawSubMessage{}` for unimplemented message types.
 
 ## Running Tests & Fuzzing
 

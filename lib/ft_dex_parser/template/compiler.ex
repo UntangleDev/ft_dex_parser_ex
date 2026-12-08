@@ -37,9 +37,32 @@ defmodule FtDexParser.Template.Compiler do
   end
 
   @doc false
+  defmacro __before_compile__(env) do
+    specs =
+      env.module
+      |> Module.get_attribute(:__ft_dex_encode_specs__, [])
+      |> Enum.reverse()
+
+    clauses =
+      for {ver, spec} <- specs do
+        pat = if ver == :any, do: quote(do: _version), else: ver
+
+        quote do
+          def __encode_spec__(unquote(pat)), do: unquote(Macro.escape(spec))
+        end
+      end
+
+    quote do
+      @doc false
+      unquote_splicing(clauses)
+    end
+  end
+
+  @doc false
   def __build__(struct_mod, fun_name, template, opts_val) do
     blocks_cfg = Keyword.get(opts_val, :blocks, %{})
     exclusive = Keyword.get(opts_val, :exclusive)
+    register_encode_spec(struct_mod, fun_name, template, blocks_cfg, exclusive)
 
     tracked_attrs =
       case exclusive do
@@ -623,5 +646,22 @@ defmodule FtDexParser.Template.Compiler do
       unquote(Map.fetch!(acc_vars, {:present, first})) or
         unquote(presence_or_expr(rest, acc_vars))
     end
+  end
+
+  defp register_encode_spec(mod, fun_name, template, blocks_cfg, exclusive) do
+    unless Module.has_attribute?(mod, :__ft_dex_encode_specs__) do
+      Module.register_attribute(mod, :__ft_dex_encode_specs__, accumulate: true)
+      Module.put_attribute(mod, :before_compile, __MODULE__)
+    end
+
+    spec = {template, blocks_cfg, exclusive}
+    Module.put_attribute(mod, :__ft_dex_encode_specs__, {encode_spec_version(fun_name), spec})
+  end
+
+  defp encode_spec_version(:parse_body), do: :any
+
+  defp encode_spec_version(fun_name) do
+    "parse_body_v" <> ver = Atom.to_string(fun_name)
+    String.to_integer(ver)
   end
 end
