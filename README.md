@@ -144,7 +144,7 @@ Add `ft_dex_parser` to your list of dependencies in `mix.exs` (requires Elixir `
 ```elixir
 def deps do
   [
-    {:ft_dex_parser, "~> 0.2.0"}
+    {:ft_dex_parser, "~> 0.3.0"}
   ]
 end
 ```

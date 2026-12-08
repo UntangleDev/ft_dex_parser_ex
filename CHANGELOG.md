@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-08
+
+Adds a strict, validated IOdata/binary wire encoder and `Types.format/2` across
+all **245 implemented data message types (299 versioned templates)**,
+`ZHDR`/`ZTLR` envelopes, `CrestHeader`, and `RawSubMessage`, with round-trip
+guarantees against `FtDexParser.parse/2`.
+
+### Added
+
+- **Wire encoder / serialiser** (`FtDexParser.Encoder` and `FtDexParser.Types.format/2`):
+  - Full `encode/2`, `encode!/2`, `encode_iodata/2`, `encode_file/3`, `encode_sub_message/2`, `encode_sub_message!/2`, `encode_sub_message_iodata/2`, and zero-overpull constant-memory `encode_stream/2` APIs exposed directly on `FtDexParser`
+  - Strict validation of headers, sequential item numbers, request/response `:79:/HRSQ/` consistency, `:18A:` block counts (`0..99`), `LSTP` mutual exclusion, populated out-of-template struct fields (`:unexpected_field`), and all 27 Annex A component specs (preserving exact `Decimal` sign, scale, and negative zero)
+  - Automatic `:optional_nullable` boundary anchoring for all-optional repeating blocks (`NDDA`, `ATXA`, `AXDN`), rejecting unrepresentable boundaries with `:empty_block_occurrence` / `:ambiguous_block_boundary`
+  - Validated `RawSubMessage` encoding with `unknown_messages: :raw | :error` and `:crlf` / `:lf` line endings
+
 ## [0.2.0] - 2026-12-08
 
 Expands typed coverage from 2 templates (15 data message types / 17 versioned
@@ -14,11 +29,6 @@ by the compiled single-pass binary cursor with fallback field-parser parity.
 
 ### Added
 
-- **Wire encoder / serialiser** (`FtDexParser.Encoder` and `FtDexParser.Types.format/2`):
-  - Full `encode/2`, `encode!/2`, `encode_iodata/2`, `encode_file/3`, `encode_sub_message/2`, `encode_sub_message!/2`, `encode_sub_message_iodata/2`, and constant-memory `encode_stream/2` APIs exposed directly on `FtDexParser`
-  - Strict validation of headers, sequential item numbers, request/response `:79:/HRSQ/` consistency, `:18A:` block counts (`0..99`), `LSTP` mutual exclusion, and all 27 Annex A component specs (preserving exact `Decimal` sign, scale, and negative zero)
-  - Automatic `:optional_nullable` boundary anchoring for all-optional repeating blocks (`NDDA`, `ATXA`, `AXDN`), rejecting unrepresentable boundaries with `:empty_block_occurrence` / `:ambiguous_block_boundary`
-  - Validated `RawSubMessage` encoding with `unknown_messages: :raw | :error` and `:crlf` / `:lf` line endings
 - **Core component types and character sets** (`FtDexParser.Types` and compiled binary cursor):
   - `:signed_quantity` — Type 3 signed quantities (`[N]15d`) preserving exact wire sign (including `N0,00`) and scale
   - `:signed_amount` — Type 1 signed monetary amounts (`3a[N]15d`) returned as `%FtDexParser.Money{}`
@@ -53,5 +63,6 @@ by the compiled single-pass binary cursor with fallback field-parser parity.
 - Template `CT0015` — Status Requests / File-Ack Messages (Ch. 26.2): `OFTQ`, `OFTP`, `OFNP`, `OFIQ`, `OAKP`, `ONKP` (including embedded `:79:/HSMT/` handling)
 - `StreamData` property-based / mutation fuzzing suite, `Benchee` benchmark script, GitHub Actions CI workflow, and ExDoc / HexDocs configuration
 
+[0.3.0]: https://github.com/UntangleDev/ft_dex_parser_ex/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/UntangleDev/ft_dex_parser_ex/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/UntangleDev/ft_dex_parser_ex/releases/tag/v0.1.0
