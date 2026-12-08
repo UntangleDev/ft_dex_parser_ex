@@ -26,6 +26,7 @@ defmodule FtDexParser.Types do
           | {:max_Q, pos_integer()}
           | {:decimal, pos_integer()}
           | {:fixed_decimal, pos_integer(), pos_integer()}
+          | {:signed_fixed_decimal, pos_integer(), pos_integer()}
           | :flag
           | :date
           | :time
@@ -255,6 +256,28 @@ defmodule FtDexParser.Types do
   def parse(value, {:fixed_decimal, max_int, max_frac})
       when is_binary(value) and max_int >= 1 and max_frac >= 1 do
     parse_fixed_decimal(value, max_int, max_frac)
+  end
+
+  def parse(<<"N", rest::binary>>, {:signed_fixed_decimal, max_int, max_frac})
+      when max_int >= 1 and max_frac >= 1 do
+    case parse_fixed_decimal(rest, max_int, max_frac, -1) do
+      {:ok, dec} ->
+        {:ok, dec}
+
+      {:error, reason} ->
+        {:error, "invalid signed decimal [N]#{max_int}n,#{max_frac}n: #{reason}"}
+    end
+  end
+
+  def parse(value, {:signed_fixed_decimal, max_int, max_frac})
+      when is_binary(value) and max_int >= 1 and max_frac >= 1 do
+    case parse_fixed_decimal(value, max_int, max_frac, 1) do
+      {:ok, dec} ->
+        {:ok, dec}
+
+      {:error, reason} ->
+        {:error, "invalid signed decimal [N]#{max_int}n,#{max_frac}n: #{reason}"}
+    end
   end
 
   def parse("Y", :flag), do: {:ok, true}
@@ -500,11 +523,11 @@ defmodule FtDexParser.Types do
   defp parse_dec_frac(<<>>, acc, frac_len), do: {:ok, acc, frac_len}
   defp parse_dec_frac(_, _acc, _frac_len), do: :invalid_char
 
-  # Section 3.5.7.1(b) & 3.5.7.6: n,n where comma is additional to integer and fractional max lengths.
-  defp parse_fixed_decimal(value, max_int, max_frac) do
+  # Section 3.5.7.1(b), 3.5.7.6 & 3.5.8: [N]n,n where sign and comma are additional to integer and fractional max lengths.
+  defp parse_fixed_decimal(value, max_int, max_frac, sign \\ 1) do
     case parse_fixed_dec_int(value, 0, 0, max_int, max_frac) do
       {:ok, coef, frac_len} ->
-        {:ok, Decimal.new(1, coef, -frac_len)}
+        {:ok, Decimal.new(sign, coef, -frac_len)}
 
       :missing_comma ->
         {:error,

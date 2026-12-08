@@ -107,7 +107,13 @@ Currently implements:
   - `HIDA` (v001) — Investor Details Amend (0+ repeating investor blocks)
   - `HIAA` (v001) — Investor Accept (0+ repeating investor blocks)
   - `HPIA` (v001) — Proxy Instruction Investor Details Amend Request (0+ repeating investor blocks)
-- Exact `Decimal` values for unsigned/signed quantities (`zd`, `n,n`, Type 3 `[N]15d`), unit breakdowns, certificate shapes, and unsigned/signed `%FtDexParser.Money{}` amounts (Type 1 & Type 2, preserving wire scale)
+- **Chapter 30 — Transaction Report Messages** (complete chapter, shared `CT0212.Selection` & code tables in `CT0212`):
+  - **Template `CT0211` — Transaction Report Request** (Chapter 30.2): `ATRQ` (v001, 1+ repeating selection blocks)
+  - **Template `CT0212` — Transaction Report Response** (Chapter 30.3): `ATRP` (v001, 0+ unwrapped report validation error blocks)
+  - **Template `CT0213` — Transaction Report Delete** (Chapter 30.4): `ATRD` (v001)
+  - **Template `CT0209` — Transaction Report Status Change Request** (Chapter 30.5): `ARSQ` (v001)
+  - **Template `CT0210` — Transaction Report Status Change Response** (Chapter 30.6): `ARSP` (v001)
+- Exact `Decimal` values for unsigned/signed quantities and prices (`zd`, `n,n`, `[N]n,n`, Type 3 `[N]15d`), unit breakdowns, certificate shapes, and unsigned/signed `%FtDexParser.Money{}` amounts (Type 1 & Type 2, preserving wire scale)
 - Fallback `%FtDexParser.RawSubMessage{}` preservation for other message types
 
 ## Usage

@@ -115,6 +115,12 @@ defmodule FtDexParser do
       `OAKP` (v001), `ONKP` (v001)
     * Template `CT0009` — Investor Details (Chapter 27.2):
       `HIDA` (v001), `HIAA` (v001), `HPIA` (v001)
+    * Chapter 30 — Transaction Reports:
+      - `CT0211` Transaction Report Request (Ch. 30.2): `ATRQ` (v001)
+      - `CT0212` Transaction Report Response (Ch. 30.3): `ATRP` (v001)
+      - `CT0213` Transaction Report Delete (Ch. 30.4): `ATRD` (v001)
+      - `CT0209` Transaction Report Status Change Request (Ch. 30.5): `ARSQ` (v001)
+      - `CT0210` Transaction Report Status Change Response (Ch. 30.6): `ARSP` (v001)
 
   Unrecognized data sub-messages are preserved as `%FtDexParser.RawSubMessage{}`
   by default, or rejected when `unknown_messages: :error` is passed.
@@ -158,6 +164,8 @@ defmodule FtDexParser do
     ARAN,
     ARCN,
     ARPN,
+    ARSP,
+    ARSQ,
     ARTN,
     ASBN,
     ASCD,
@@ -171,6 +179,9 @@ defmodule FtDexParser do
     ATHQ,
     ATMP,
     ATMQ,
+    ATRD,
+    ATRP,
+    ATRQ,
     ATSP,
     ATSQ,
     ATXA,
@@ -599,7 +610,13 @@ defmodule FtDexParser do
     # CT0009 – Investor Details (Chapter 27.2)
     "HIDA" => HIDA,
     "HIAA" => HIAA,
-    "HPIA" => HPIA
+    "HPIA" => HPIA,
+    # CT0209–CT0213 – Transaction Report Messages (Chapter 30)
+    "ATRQ" => ATRQ,
+    "ATRP" => ATRP,
+    "ATRD" => ATRD,
+    "ARSQ" => ARSQ,
+    "ARSP" => ARSP
   }
 
   @type stream_item :: Header.t() | File.sub_message() | Trailer.t()

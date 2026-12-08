@@ -11,7 +11,7 @@ defmodule FtDexParser.FuzzTest do
   use ExUnitProperties
 
   alias FtDexParser.{Cursor, Error, Field, File, Types}
-  alias FtDexParser.Messages.{ABTP, ASMP, CT0018, CT0020, CT0221, FSRP}
+  alias FtDexParser.Messages.{ABTP, ASMP, CT0018, CT0020, CT0212, CT0221, FSRP}
   alias FtDexParser.Test.Generators, as: Gen
 
   @moduletag :fuzz
@@ -46,6 +46,7 @@ defmodule FtDexParser.FuzzTest do
     {:decimal, 15},
     {:fixed_decimal, 3, 2},
     {:fixed_decimal, 16, 2},
+    {:signed_fixed_decimal, 13, 5},
     :flag,
     :date,
     :time,
@@ -68,7 +69,9 @@ defmodule FtDexParser.FuzzTest do
     {:enum, {:fixed_a, 1}, CT0221.reg_batch_statuses()},
     {:enum, {:fixed_a, 1}, ABTP.transaction_statuses()},
     {:enum, {:fixed_a, 1}, FSRP.security_statuses()},
-    {:enum, {:fixed_a, 1}, FSRP.full_recon_statuses()}
+    {:enum, {:fixed_a, 1}, FSRP.full_recon_statuses()},
+    {:enum, {:fixed_a, 1}, CT0212.transaction_report_statuses()},
+    {:enum, {:max_y, 1}, CT0212.instrument_identifier_types()}
   ]
 
   defp assert_valid_result({:ok, _}), do: :ok
@@ -141,15 +144,23 @@ defmodule FtDexParser.FuzzTest do
     end
   end
 
-  property "valid fixed decimals (3n,2n) and Type 1 signed amounts round-trip identically in Types and Cursor" do
+  property "valid fixed decimals (3n,2n), signed fixed decimals ([N]13n,5n), and Type 1 signed amounts round-trip identically in Types and Cursor" do
     check all(
             {rate_wire, rate_exp, rate_frac} <- Gen.fixed_decimal_gen(3, 2),
+            {price_wire, price_exp, price_frac, price_sign} <- Gen.signed_fixed_decimal_gen(13, 5),
             {amt_wire, amt_exp} <- Gen.signed_money_gen(),
             max_runs: @runs * 2
           ) do
       assert {:ok, ^rate_exp} = Types.parse(rate_wire, {:fixed_decimal, 3, 2})
       assert rate_exp.exp == -rate_frac
       assert {:ok, ^rate_exp, "TAIL"} = Cursor.fixed_decimal(rate_wire <> "\r\nTAIL", 3, 2)
+
+      assert {:ok, ^price_exp} = Types.parse(price_wire, {:signed_fixed_decimal, 13, 5})
+      assert price_exp.exp == -price_frac
+      assert price_exp.sign == price_sign
+
+      assert {:ok, ^price_exp, "TAIL"} =
+               Cursor.signed_fixed_decimal(price_wire <> "\r\nTAIL", 13, 5)
 
       assert {:ok, ^amt_exp} = Types.parse(amt_wire, :signed_amount)
       assert {:ok, ^amt_exp, "TAIL"} = Cursor.signed_amount(amt_wire <> "\r\nTAIL")

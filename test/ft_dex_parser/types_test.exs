@@ -171,6 +171,49 @@ defmodule FtDexParser.TypesTest do
       assert {:error, _} = Types.parse("20,0,0", {:fixed_decimal, 3, 2})
     end
 
+    test "signed fixed decimal format [N]n,n ([N]13n,5n)" do
+      assert {:ok, d1} = Types.parse("12,", {:signed_fixed_decimal, 13, 5})
+      assert d1 == Decimal.new("12")
+      assert d1.sign == 1
+
+      assert {:ok, d2} = Types.parse("N12,", {:signed_fixed_decimal, 13, 5})
+      assert d2 == Decimal.new("-12")
+      assert d2.sign == -1
+
+      assert {:ok, d3} = Types.parse("N0,00", {:signed_fixed_decimal, 13, 5})
+      assert d3 == Decimal.new(-1, 0, -2)
+      assert Decimal.equal?(d3, Decimal.new("0"))
+
+      assert {:ok, d4} = Types.parse("007,250", {:signed_fixed_decimal, 13, 5})
+      assert d4 == Decimal.new("7.250")
+      assert Decimal.to_string(d4) == "7.250"
+
+      assert {:ok, d5} = Types.parse("1234567890123,12345", {:signed_fixed_decimal, 13, 5})
+      assert d5 == Decimal.new("1234567890123.12345")
+
+      assert {:ok, d6} = Types.parse("N1234567890123,12345", {:signed_fixed_decimal, 13, 5})
+      assert d6 == Decimal.new("-1234567890123.12345")
+      assert d6.sign == -1
+
+      assert {:error, _} = Types.parse("", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N,", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N,5", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("12345678901234,0", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N12345678901234,0", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("1,123456", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N1,123456", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("12", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N12", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("-12,3", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("+12,3", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("P12,3", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("n12,3", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("NN12,3", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("12.3", {:signed_fixed_decimal, 13, 5})
+      assert {:error, _} = Types.parse("N12,0,0", {:signed_fixed_decimal, 13, 5})
+    end
+
     test "Type 1 signed monetary amount (3a[N]15d)" do
       assert {:ok, %Money{currency: "GBP", amount: pos}} =
                Types.parse("GBP55000,00", :signed_amount)

@@ -324,6 +324,15 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.HIDA,
           FtDexParser.Messages.HIAA,
           FtDexParser.Messages.HPIA
+        ],
+        "Ch. 30 – Transaction Reports": [
+          FtDexParser.Messages.CT0212,
+          FtDexParser.Messages.CT0212.Selection,
+          FtDexParser.Messages.ATRQ,
+          FtDexParser.Messages.ATRP,
+          FtDexParser.Messages.ATRD,
+          FtDexParser.Messages.ARSQ,
+          FtDexParser.Messages.ARSP
         ]
       ]
     ]

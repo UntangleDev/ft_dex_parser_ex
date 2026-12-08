@@ -29,6 +29,8 @@ defmodule FtDexParser.Test.Generators do
     ARAN,
     ARCN,
     ARPN,
+    ARSP,
+    ARSQ,
     ARTN,
     ASBN,
     ASCD,
@@ -42,6 +44,9 @@ defmodule FtDexParser.Test.Generators do
     ATHQ,
     ATMP,
     ATMQ,
+    ATRD,
+    ATRP,
+    ATRQ,
     ATSP,
     ATSQ,
     ATXA,
@@ -86,6 +91,7 @@ defmodule FtDexParser.Test.Generators do
     CT0020,
     CT0031,
     CT0200,
+    CT0212,
     CT0221,
     DEPP,
     DEPQ,
@@ -667,6 +673,39 @@ defmodule FtDexParser.Test.Generators do
     ":79:/VBCD/",
     ":79:/VNBV/",
     ":79:/VNCN/",
+    ":79:/ITRN/",
+    ":79:/CFRT/",
+    ":79:/CTRP/",
+    ":79:/ECDT/",
+    ":79:/EFTD/",
+    ":79:/TFTT/",
+    ":79:/CFBS/",
+    ":79:/CTCP/",
+    ":79:/IIST/",
+    ":79:/CIIT/",
+    ":79:/DINS/",
+    ":79:/IUII/",
+    ":79:/CFIT/",
+    ":79:/EMED/",
+    ":79:/CDRV/",
+    ":79:/CPCI/",
+    ":79:/VSTK/",
+    ":79:/NPMX/",
+    ":79:/VUTP/",
+    ":79:/CPNT/",
+    ":79:/VFQY/",
+    ":79:/DCPC/",
+    ":79:/CCUC/",
+    ":79:/IVNI/",
+    ":79:/DCLC/",
+    ":79:/CCLT/",
+    ":79:/DBCS/",
+    ":79:/DSCS/",
+    ":79:/VTRP/",
+    ":79:/DBCH/",
+    ":79:/DSCH/",
+    ":79:/ICSB/",
+    ":79:/DRVE/",
     ":18A:",
     ":20:",
     ":23:",
@@ -896,6 +935,11 @@ defmodule FtDexParser.Test.Generators do
     "HIDA",
     "HIAA",
     "HPIA",
+    "ATRQ",
+    "ATRP",
+    "ATRD",
+    "ARSQ",
+    "ARSP",
     "ZZZZ"
   ]
 
@@ -1034,6 +1078,16 @@ defmodule FtDexParser.Test.Generators do
           {wire, dec, byte_size(frac_part)}
         end)
       end)
+    end)
+  end
+
+  def signed_fixed_decimal_gen(max_int, max_frac) do
+    map(tuple({boolean(), fixed_decimal_gen(max_int, max_frac)}), fn
+      {true, {wire, %Decimal{coef: coef, exp: exp}, frac_len}} ->
+        {"N" <> wire, Decimal.new(-1, coef, exp), frac_len, -1}
+
+      {false, {wire, dec, frac_len}} ->
+        {wire, dec, frac_len, 1}
     end)
   end
 
@@ -1345,7 +1399,18 @@ defmodule FtDexParser.Test.Generators do
       ofiq_gen(item_number),
       hida_gen(item_number),
       hiaa_gen(item_number),
-      hpia_gen(item_number)
+      hpia_gen(item_number),
+      template_msg_gen(
+        ATRQ,
+        "ATRQ",
+        [1],
+        :request,
+        :required,
+        item_number,
+        CT0212.block_configs()
+      ),
+      template_msg_gen(ATRD, "ATRD", [1], :request, :required, item_number),
+      template_msg_gen(ARSQ, "ARSQ", [1], :request, :required, item_number)
     ])
   end
 
@@ -1465,7 +1530,17 @@ defmodule FtDexParser.Test.Generators do
       oftp_gen(item_number),
       ofnp_gen(item_number),
       oakp_gen(item_number),
-      onkp_gen(item_number)
+      onkp_gen(item_number),
+      template_msg_gen(
+        ATRP,
+        "ATRP",
+        [1],
+        :response,
+        :required,
+        item_number,
+        CT0212.block_configs()
+      ),
+      template_msg_gen(ARSP, "ARSP", [1], :response, :required, item_number)
     ])
   end
 
@@ -3094,6 +3169,9 @@ defmodule FtDexParser.Test.Generators do
 
   defp value_for_type_gen({:fixed_decimal, mi, mf}),
     do: map(fixed_decimal_gen(mi, mf), fn {w, d, _} -> {w, d} end)
+
+  defp value_for_type_gen({:signed_fixed_decimal, mi, mf}),
+    do: map(signed_fixed_decimal_gen(mi, mf), fn {w, d, _, _} -> {w, d} end)
 
   defp value_for_type_gen(:flag), do: flag_gen()
   defp value_for_type_gen(:date), do: date_gen()

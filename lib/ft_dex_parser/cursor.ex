@@ -362,21 +362,33 @@ defmodule FtDexParser.Cursor do
 
   def fixed_decimal(<<c, rest::binary>>, max_int, max_frac)
       when is_digit(c) and max_int >= 1 and max_frac >= 1 do
-    scan_fixed_dec_int(rest, max_int - 1, max_frac, c - ?0)
+    scan_fixed_dec_int(rest, max_int - 1, max_frac, c - ?0, 1)
   end
 
   def fixed_decimal(_, _, _), do: :error
 
-  defp scan_fixed_dec_int(<<c, rest::binary>>, rem_int, max_frac, acc)
+  def signed_fixed_decimal(<<"N", c, rest::binary>>, max_int, max_frac)
+      when is_digit(c) and max_int >= 1 and max_frac >= 1 do
+    scan_fixed_dec_int(rest, max_int - 1, max_frac, c - ?0, -1)
+  end
+
+  def signed_fixed_decimal(<<c, rest::binary>>, max_int, max_frac)
+      when is_digit(c) and max_int >= 1 and max_frac >= 1 do
+    scan_fixed_dec_int(rest, max_int - 1, max_frac, c - ?0, 1)
+  end
+
+  def signed_fixed_decimal(_, _, _), do: :error
+
+  defp scan_fixed_dec_int(<<c, rest::binary>>, rem_int, max_frac, acc, sign)
        when rem_int > 0 and is_digit(c) do
-    scan_fixed_dec_int(rest, rem_int - 1, max_frac, acc * 10 + (c - ?0))
+    scan_fixed_dec_int(rest, rem_int - 1, max_frac, acc * 10 + (c - ?0), sign)
   end
 
-  defp scan_fixed_dec_int(<<",", rest::binary>>, _rem_int, max_frac, acc) do
-    scan_dec_frac(rest, max_frac, acc, 0, 1)
+  defp scan_fixed_dec_int(<<",", rest::binary>>, _rem_int, max_frac, acc, sign) do
+    scan_dec_frac(rest, max_frac, acc, 0, sign)
   end
 
-  defp scan_fixed_dec_int(_, _, _, _), do: :error
+  defp scan_fixed_dec_int(_, _, _, _, _), do: :error
 
   def flag(<<"Y\r\n", rest::binary>>), do: {:ok, true, rest}
   def flag(<<"N\r\n", rest::binary>>), do: {:ok, false, rest}

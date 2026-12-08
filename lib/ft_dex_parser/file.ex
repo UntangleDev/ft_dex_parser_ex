@@ -30,6 +30,8 @@ defmodule FtDexParser.File do
     ARAN,
     ARCN,
     ARPN,
+    ARSP,
+    ARSQ,
     ARTN,
     ASBN,
     ASCD,
@@ -43,6 +45,9 @@ defmodule FtDexParser.File do
     ATHQ,
     ATMP,
     ATMQ,
+    ATRD,
+    ATRP,
+    ATRQ,
     ATSP,
     ATSQ,
     ATXA,
@@ -419,6 +424,11 @@ defmodule FtDexParser.File do
           | HIDA.t()
           | HIAA.t()
           | HPIA.t()
+          | ATRQ.t()
+          | ATRP.t()
+          | ATRD.t()
+          | ARSQ.t()
+          | ARSP.t()
           | RawSubMessage.t()
 
   @type t :: %__MODULE__{

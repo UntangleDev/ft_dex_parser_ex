@@ -583,6 +583,9 @@ defmodule FtDexParser.Template.Compiler do
   defp scan_expr({:fixed_decimal, max_int, max_frac}, var),
     do: quote(do: Cursor.fixed_decimal(unquote(var), unquote(max_int), unquote(max_frac)))
 
+  defp scan_expr({:signed_fixed_decimal, max_int, max_frac}, var),
+    do: quote(do: Cursor.signed_fixed_decimal(unquote(var), unquote(max_int), unquote(max_frac)))
+
   defp scan_expr(:flag, var), do: quote(do: Cursor.flag(unquote(var)))
   defp scan_expr(:date, var), do: quote(do: Cursor.date(unquote(var)))
   defp scan_expr(:time, var), do: quote(do: Cursor.time(unquote(var)))
