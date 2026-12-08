@@ -39,6 +39,18 @@ Currently implements:
 - **Chapter 8 — Caps and Cash Memorandum Accounts** (complete chapter):
   - **Template `CT0011` — Caps** (Chapter 8.2, shared code tables in `CT0011`): `JCPN` (v001, v002), `JCPA` (v001, v002), `JCPD` (v001), `JCBD` (v001), `JCPQ` (v002, v003), `JCPP` (v002, v003), `JCSA` (v002), `JCUQ` (v001), `JCUP` (v001)
   - **Template `CT0012` — Cash Memorandum Account Details** (Chapter 8.3): `JCMN` (v001), `JCMA` (v001), `JCMQ` (v001), `JCMP` (v001)
+- **Chapter 9 — Corporate Actions and Proxy Voting** (complete chapter, shared structs & code tables in `CT0002`, `CT0075`, and `CT0083`):
+  - **Template `CT0002` — Corporate Actions** (Chapter 9.2): `KCAQ` (v007–v009), `KCAP` (v007–v009, with `CT0002.Benefit` and v009 unwrapped `link_to_web_pages`)
+  - **Template `CT0048` — Transaction Corporate Action Options** (Chapter 9.3): `ACON` (v001), `ACOD` (v001), `ACOQ` (v003, v004), `ACOP` (v003, v004)
+  - **Template `CT0075` — Meeting Announcements** (Chapter 9.4): `KMAN` (v002, v003), `KMAA` (v002, v003), `KMAD` (v001), `KMAQ` (v002, v003), `KMAP` (v002, v003)
+  - **Template `CT0076` — Meeting Results** (Chapter 9.5): `KMRA` (v001), `KMRQ` (v001), `KMRP` (v001)
+  - **Template `CT0083` — Proxy Instruction Details** (Chapter 9.6): `KPIN` (v001, v002), `KPIA` (v001, v002), `KPID` (v001), `KPIP` (v001, v002)
+  - **Template `CT0084` — Proxy Instruction Request** (Chapter 9.7): `KPIQ` (v001, v002)
+  - **Template `CT0085` — Proxy Instruction Status** (Chapter 9.8): `KPHQ` (v001, v002), `KPSQ` (v001, v002), `KPSP` (v001, v002), `KAHQ` (v001), `KAHP` (v001)
+  - **Template `CT0086` — Issuer's Agent Proxy Instruction Request** (Chapter 9.9): `KPAQ` (v001, v002)
+  - **Template `CT0230` — Execution Confirmation Details** (Chapter 9.10): `KVCN` (v001), `KVCA` (v001), `KVCP` (v001)
+  - **Template `CT0231` — Execution Confirmation Request** (Chapter 9.11): `KVCQ` (v001)
+  - **Template `CT0204` — Dividend Election Details** (Chapter 9.12): `KMIN` (v001), `KMIA` (v001), `KMID` (v001), `KMIQ` (v001), `KMIP` (v001), `KMHQ` (v001), `KMHP` (v001)
 - **Chapter 10 — Core Transactions** (complete chapter):
   - **Template `CT0020` — Transactions** (Chapter 10.2, shared `CT0020.Participant`, `CT0020.StockMovement`, `CT0020.CashMovement`, `CT0020.CrossBorderParty`, plus reused `CT0018.Certificate` and `CT0018.Investor`):
     - `ADVN` (v008), `AATN` (v007), `ACDN` (v003), `ALNN` (v004), `ARAN` (v001, v002), `ASDN` (v005), `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001)

@@ -48,6 +48,28 @@ defmodule FtDexParser do
         `JCSA` (v002), `JCUQ` (v001), `JCUP` (v001)
       - `CT0012` Cash Memorandum Account Details (Ch. 8.3): `JCMN` (v001),
         `JCMA` (v001), `JCMQ` (v001), `JCMP` (v001)
+    * Chapter 9 — Corporate Actions and Proxy Voting:
+      - `CT0002` Corporate Actions (Ch. 9.2): `KCAQ` (v007/v008/v009),
+        `KCAP` (v007/v008/v009)
+      - `CT0048` Transaction Corporate Action Options (Ch. 9.3): `ACON` (v001),
+        `ACOD` (v001), `ACOQ` (v003/v004), `ACOP` (v003/v004)
+      - `CT0075` Meeting Announcements (Ch. 9.4): `KMAN` (v002/v003),
+        `KMAA` (v002/v003), `KMAD` (v001), `KMAQ` (v002/v003), `KMAP` (v002/v003)
+      - `CT0076` Meeting Results (Ch. 9.5): `KMRA` (v001), `KMRQ` (v001),
+        `KMRP` (v001)
+      - `CT0083` Proxy Instruction Details (Ch. 9.6): `KPIN` (v001/v002),
+        `KPIA` (v001/v002), `KPID` (v001), `KPIP` (v001/v002)
+      - `CT0084` Proxy Instruction Request (Ch. 9.7): `KPIQ` (v001/v002)
+      - `CT0085` Proxy Instruction Status (Ch. 9.8): `KPHQ` (v001/v002),
+        `KPSQ` (v001/v002), `KPSP` (v001/v002), `KAHQ` (v001), `KAHP` (v001)
+      - `CT0086` Issuer's Agent Proxy Instruction Request (Ch. 9.9):
+        `KPAQ` (v001/v002)
+      - `CT0230` Execution Confirmation Details (Ch. 9.10): `KVCN` (v001),
+        `KVCA` (v001), `KVCP` (v001)
+      - `CT0231` Execution Confirmation Request (Ch. 9.11): `KVCQ` (v001)
+      - `CT0204` Dividend Election Details (Ch. 9.12): `KMIN` (v001),
+        `KMIA` (v001), `KMID` (v001), `KMIQ` (v001), `KMIP` (v001), `KMHQ` (v001),
+        `KMHP` (v001)
     * Chapter 10 — Core Transactions:
       - `CT0020` Transactions (Ch. 10.2): `ADVN` (v008), `AATN` (v007),
         `ACDN` (v003), `ALNN` (v004), `ARAN` (v001/v002), `ASDN` (v005),
@@ -148,6 +170,10 @@ defmodule FtDexParser do
     ABTP,
     ABTQ,
     ACDN,
+    ACOD,
+    ACON,
+    ACOP,
+    ACOQ,
     ACXP,
     ACXQ,
     ADVN,
@@ -309,8 +335,40 @@ defmodule FtDexParser do
     JCSA,
     JCUP,
     JCUQ,
+    KAHP,
+    KAHQ,
+    KCAP,
+    KCAQ,
+    KMAA,
+    KMAD,
+    KMAN,
+    KMAP,
+    KMAQ,
+    KMHP,
+    KMHQ,
+    KMIA,
+    KMID,
+    KMIN,
+    KMIP,
+    KMIQ,
+    KMRA,
+    KMRP,
+    KMRQ,
+    KPAQ,
+    KPHQ,
+    KPIA,
+    KPID,
+    KPIN,
+    KPIP,
+    KPIQ,
+    KPSP,
+    KPSQ,
     KVAP,
     KVAQ,
+    KVCA,
+    KVCN,
+    KVCP,
+    KVCQ,
     KVSP,
     KVSQ,
     LCRP,
@@ -456,6 +514,53 @@ defmodule FtDexParser do
     "JCMA" => JCMA,
     "JCMQ" => JCMQ,
     "JCMP" => JCMP,
+    # CT0002 – Corporate Actions (Chapter 9.2)
+    "KCAQ" => KCAQ,
+    "KCAP" => KCAP,
+    # CT0048 – Transaction Corporate Action Options (Chapter 9.3)
+    "ACON" => ACON,
+    "ACOD" => ACOD,
+    "ACOQ" => ACOQ,
+    "ACOP" => ACOP,
+    # CT0075 – Meeting Announcements (Chapter 9.4)
+    "KMAN" => KMAN,
+    "KMAA" => KMAA,
+    "KMAD" => KMAD,
+    "KMAQ" => KMAQ,
+    "KMAP" => KMAP,
+    # CT0076 – Meeting Results (Chapter 9.5)
+    "KMRA" => KMRA,
+    "KMRQ" => KMRQ,
+    "KMRP" => KMRP,
+    # CT0083 – Proxy Instruction Details (Chapter 9.6)
+    "KPIN" => KPIN,
+    "KPIA" => KPIA,
+    "KPID" => KPID,
+    "KPIP" => KPIP,
+    # CT0084 – Proxy Instruction Request (Chapter 9.7)
+    "KPIQ" => KPIQ,
+    # CT0085 – Proxy Instruction Status (Chapter 9.8)
+    "KPHQ" => KPHQ,
+    "KPSQ" => KPSQ,
+    "KPSP" => KPSP,
+    "KAHQ" => KAHQ,
+    "KAHP" => KAHP,
+    # CT0086 – Issuer's Agent Proxy Instruction Request (Chapter 9.9)
+    "KPAQ" => KPAQ,
+    # CT0230 – Execution Confirmation Details (Chapter 9.10)
+    "KVCN" => KVCN,
+    "KVCA" => KVCA,
+    "KVCP" => KVCP,
+    # CT0231 – Execution Confirmation Request (Chapter 9.11)
+    "KVCQ" => KVCQ,
+    # CT0204 – Dividend Election Details (Chapter 9.12)
+    "KMIN" => KMIN,
+    "KMIA" => KMIA,
+    "KMID" => KMID,
+    "KMIQ" => KMIQ,
+    "KMIP" => KMIP,
+    "KMHQ" => KMHQ,
+    "KMHP" => KMHP,
     # CT0020 – Transactions (Chapter 10.2)
     "ADVN" => ADVN,
     "AATN" => AATN,

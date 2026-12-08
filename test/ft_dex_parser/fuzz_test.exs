@@ -11,7 +11,21 @@ defmodule FtDexParser.FuzzTest do
   use ExUnitProperties
 
   alias FtDexParser.{Cursor, Error, Field, File, Types}
-  alias FtDexParser.Messages.{ABTP, ASMP, CT0018, CT0020, CT0212, CT0221, FSRP, QFCQ}
+
+  alias FtDexParser.Messages.{
+    ABTP,
+    ASMP,
+    CT0002,
+    CT0018,
+    CT0020,
+    CT0075,
+    CT0083,
+    CT0212,
+    CT0221,
+    FSRP,
+    QFCQ
+  }
+
   alias FtDexParser.Test.Generators, as: Gen
 
   @moduletag :fuzz
@@ -46,6 +60,7 @@ defmodule FtDexParser.FuzzTest do
     {:decimal, 15},
     {:fixed_decimal, 3, 2},
     {:fixed_decimal, 16, 2},
+    {:fixed_decimal, 3, 6},
     {:signed_fixed_decimal, 13, 5},
     :flag,
     :date,
@@ -72,7 +87,12 @@ defmodule FtDexParser.FuzzTest do
     {:enum, {:fixed_a, 1}, FSRP.full_recon_statuses()},
     {:enum, {:fixed_a, 1}, CT0212.transaction_report_statuses()},
     {:enum, {:max_y, 1}, CT0212.instrument_identifier_types()},
-    {:enum, {:fixed_a, 1}, QFCQ.file_change_categories()}
+    {:enum, {:fixed_a, 1}, QFCQ.file_change_categories()},
+    {:enum, {:fixed_a, 3}, CT0002.corporate_action_types()},
+    {:enum, {:max_s, 4}, CT0002.election_forms()},
+    {:enum, {:max_s, 1}, CT0002.srdii_eligible_indicators()},
+    {:enum, {:fixed_a, 4}, CT0075.participation_methods()},
+    {:enum, {:fixed_an, 4}, CT0083.modalities_of_counting()}
   ]
 
   defp assert_valid_result({:ok, _}), do: :ok

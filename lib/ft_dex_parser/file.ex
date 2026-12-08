@@ -12,6 +12,10 @@ defmodule FtDexParser.File do
     ABTP,
     ABTQ,
     ACDN,
+    ACOD,
+    ACON,
+    ACOP,
+    ACOQ,
     ACXP,
     ACXQ,
     ADVN,
@@ -173,8 +177,40 @@ defmodule FtDexParser.File do
     JCSA,
     JCUP,
     JCUQ,
+    KAHP,
+    KAHQ,
+    KCAP,
+    KCAQ,
+    KMAA,
+    KMAD,
+    KMAN,
+    KMAP,
+    KMAQ,
+    KMHP,
+    KMHQ,
+    KMIA,
+    KMID,
+    KMIN,
+    KMIP,
+    KMIQ,
+    KMRA,
+    KMRP,
+    KMRQ,
+    KPAQ,
+    KPHQ,
+    KPIA,
+    KPID,
+    KPIN,
+    KPIP,
+    KPIQ,
+    KPSP,
+    KPSQ,
     KVAP,
     KVAQ,
+    KVCA,
+    KVCN,
+    KVCP,
+    KVCQ,
     KVSP,
     KVSQ,
     LCRP,
@@ -299,6 +335,42 @@ defmodule FtDexParser.File do
           | JCMA.t()
           | JCMQ.t()
           | JCMP.t()
+          | KCAQ.t()
+          | KCAP.t()
+          | ACON.t()
+          | ACOD.t()
+          | ACOQ.t()
+          | ACOP.t()
+          | KMAN.t()
+          | KMAA.t()
+          | KMAD.t()
+          | KMAQ.t()
+          | KMAP.t()
+          | KMRA.t()
+          | KMRQ.t()
+          | KMRP.t()
+          | KPIN.t()
+          | KPIA.t()
+          | KPID.t()
+          | KPIP.t()
+          | KPIQ.t()
+          | KPHQ.t()
+          | KPSQ.t()
+          | KPSP.t()
+          | KAHQ.t()
+          | KAHP.t()
+          | KPAQ.t()
+          | KVCN.t()
+          | KVCA.t()
+          | KVCP.t()
+          | KVCQ.t()
+          | KMIN.t()
+          | KMIA.t()
+          | KMID.t()
+          | KMIQ.t()
+          | KMIP.t()
+          | KMHQ.t()
+          | KMHP.t()
           | ADVN.t()
           | AATN.t()
           | ACDN.t()
