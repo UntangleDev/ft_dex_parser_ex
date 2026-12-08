@@ -7,6 +7,17 @@ defmodule FtDexParser do
 
     * File envelope: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
     * Common CREST Header (`FtDexParser.CrestHeader`)
+    * Chapter 5 — Securities:
+      - `CT0001` Security Details (Ch. 5.2): `FSEQ` (v004/v005),
+        `FSEP` (v004/v005), `FSPQ` (v003), `FSPP` (v003), `FSFQ` (v014),
+        `FSFP` (v014)
+      - `CT0049` Security Cross Border Links (Ch. 5.3): `FXSQ` (v002), `FXSP` (v002)
+      - `CT0050` Debt Security Price (Ch. 5.4): `FSDQ` (v002), `FSDP` (v002)
+      - `CT0051` Strip Cross Reference (Ch. 5.5): `FXRQ` (v002), `FXRP` (v002)
+      - `CT0063` CCP Security Prices (Ch. 5.6): `FCPQ` (v001), `FCPP` (v001)
+      - `CT0088` Issuer Security Details (Ch. 5.7): `FIIQ` (v001), `FIIP` (v001)
+      - `CT0200` MMI Issuance (Ch. 5.8): `FMIN` (v003), `FMIA` (v003),
+        `FMID` (v001), `FMIQ` (v003), `FMIP` (v003)
     * Chapter 10 — Core Transactions:
       - `CT0020` Transactions (Ch. 10.2): `ADVN` (v008), `AATN` (v007),
         `ACDN` (v003), `ALNN` (v004), `ARAN` (v001/v002), `ASDN` (v005),
@@ -141,8 +152,29 @@ defmodule FtDexParser do
     DEPQ,
     DSPP,
     DSPQ,
+    FCPP,
+    FCPQ,
+    FIIP,
+    FIIQ,
+    FMIA,
+    FMID,
+    FMIN,
+    FMIP,
+    FMIQ,
+    FSDP,
+    FSDQ,
+    FSEP,
+    FSEQ,
+    FSFP,
+    FSFQ,
+    FSPP,
+    FSPQ,
     FSRP,
     FSRQ,
+    FXRP,
+    FXRQ,
+    FXSP,
+    FXSQ,
     HIAA,
     HIDA,
     HPIA,
@@ -172,6 +204,34 @@ defmodule FtDexParser do
   @control_types ["ZHDR", "ZTLR"]
 
   @message_parsers %{
+    # CT0001 – Security Details (Chapter 5.2)
+    "FSEQ" => FSEQ,
+    "FSEP" => FSEP,
+    "FSPQ" => FSPQ,
+    "FSPP" => FSPP,
+    "FSFQ" => FSFQ,
+    "FSFP" => FSFP,
+    # CT0049 – Security Cross Border Links (Chapter 5.3)
+    "FXSQ" => FXSQ,
+    "FXSP" => FXSP,
+    # CT0050 – Debt Security Price (Chapter 5.4)
+    "FSDQ" => FSDQ,
+    "FSDP" => FSDP,
+    # CT0051 – Strip Cross Reference (Chapter 5.5)
+    "FXRQ" => FXRQ,
+    "FXRP" => FXRP,
+    # CT0063 – CCP Security Prices (Chapter 5.6)
+    "FCPQ" => FCPQ,
+    "FCPP" => FCPP,
+    # CT0088 – Issuer Security Details (Chapter 5.7)
+    "FIIQ" => FIIQ,
+    "FIIP" => FIIP,
+    # CT0200 – MMI Issuance (Chapter 5.8)
+    "FMIN" => FMIN,
+    "FMIA" => FMIA,
+    "FMID" => FMID,
+    "FMIQ" => FMIQ,
+    "FMIP" => FMIP,
     # CT0020 – Transactions (Chapter 10.2)
     "ADVN" => ADVN,
     "AATN" => AATN,

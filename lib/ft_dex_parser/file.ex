@@ -72,8 +72,29 @@ defmodule FtDexParser.File do
     DEPQ,
     DSPP,
     DSPQ,
+    FCPP,
+    FCPQ,
+    FIIP,
+    FIIQ,
+    FMIA,
+    FMID,
+    FMIN,
+    FMIP,
+    FMIQ,
+    FSDP,
+    FSDQ,
+    FSEP,
+    FSEQ,
+    FSFP,
+    FSFQ,
+    FSPP,
+    FSPQ,
     FSRP,
     FSRQ,
+    FXRP,
+    FXRQ,
+    FXSP,
+    FXSQ,
     HIAA,
     HIDA,
     HPIA,
@@ -104,7 +125,28 @@ defmodule FtDexParser.File do
   defstruct [:header, :messages, :trailer]
 
   @type sub_message ::
-          ADVN.t()
+          FSEQ.t()
+          | FSEP.t()
+          | FSPQ.t()
+          | FSPP.t()
+          | FSFQ.t()
+          | FSFP.t()
+          | FXSQ.t()
+          | FXSP.t()
+          | FSDQ.t()
+          | FSDP.t()
+          | FXRQ.t()
+          | FXRP.t()
+          | FCPQ.t()
+          | FCPP.t()
+          | FIIQ.t()
+          | FIIP.t()
+          | FMIN.t()
+          | FMIA.t()
+          | FMID.t()
+          | FMIQ.t()
+          | FMIP.t()
+          | ADVN.t()
           | AATN.t()
           | ACDN.t()
           | ALNN.t()

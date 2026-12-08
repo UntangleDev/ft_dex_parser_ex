@@ -5,7 +5,8 @@ defmodule FtDexParser.Messages.AllFieldsMatrixTest do
   every Annex A enum code. All 22 `CT0020` message types (23 versioned
   templates) are covered parametrically in `FtDexParser.Messages.Ch10Test`, and
   all 22 Chapter 17 message types (28 versioned templates) are covered
-  parametrically in `FtDexParser.Messages.Ch17Test`.
+  parametrically in `FtDexParser.Messages.Ch17Test`, and additional chapters
+  have dedicated parametric `chNN_test.exs` suites.
   """
 
   use ExUnit.Case, async: true

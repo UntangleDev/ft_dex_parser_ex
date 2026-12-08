@@ -22,3 +22,6 @@ erl_crash.dump
 # Ignore package tarball (built via "mix hex.build").
 ft_dex_parser-*.tar
 
+# Ignore local Markdown reference extracted from Euroclear's copyrighted FT DEX manual.
+/reference/
+

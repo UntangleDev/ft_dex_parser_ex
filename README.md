@@ -8,6 +8,14 @@ Currently implements:
 - Repeating-block template engine with `:18A:` block count verification (Chapter 4.3.1)
 - File envelope parsing and validation: `ZHDR` (`FtDexParser.Header`) and `ZTLR` (`FtDexParser.Trailer`)
 - Common CREST Header (`FtDexParser.CrestHeader`)
+- **Chapter 5 — Securities** (complete chapter):
+  - **Template `CT0001` — Security Details** (Chapter 5.2, shared code tables in `CT0001`): `FSEQ` (v004, v005), `FSEP` (v004, v005), `FSPQ` (v003), `FSPP` (v003), `FSFQ` (v014), `FSFP` (v014)
+  - **Template `CT0049` — Security Cross Border Links** (Chapter 5.3): `FXSQ` (v002), `FXSP` (v002)
+  - **Template `CT0050` — Debt Security Price** (Chapter 5.4): `FSDQ` (v002), `FSDP` (v002)
+  - **Template `CT0051` — Strip Cross Reference** (Chapter 5.5): `FXRQ` (v002), `FXRP` (v002)
+  - **Template `CT0063` — CCP Security Prices** (Chapter 5.6): `FCPQ` (v001), `FCPP` (v001)
+  - **Template `CT0088` — Issuer Security Details** (Chapter 5.7): `FIIQ` (v001), `FIIP` (v001)
+  - **Template `CT0200` — MMI Issuance** (Chapter 5.8, shared `CT0200.CouponPayment` repeating block): `FMIN` (v003), `FMIA` (v003), `FMID` (v001), `FMIQ` (v003), `FMIP` (v003)
 - **Chapter 10 — Core Transactions** (complete chapter):
   - **Template `CT0020` — Transactions** (Chapter 10.2, shared `CT0020.Participant`, `CT0020.StockMovement`, `CT0020.CashMovement`, `CT0020.CrossBorderParty`, plus reused `CT0018.Certificate` and `CT0018.Investor`):
     - `ADVN` (v008), `AATN` (v007), `ACDN` (v003), `ALNN` (v004), `ARAN` (v001, v002), `ASDN` (v005), `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001)

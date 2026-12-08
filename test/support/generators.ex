@@ -69,13 +69,35 @@ defmodule FtDexParser.Test.Generators do
     BSRQ,
     CT0018,
     CT0020,
+    CT0200,
     CT0221,
     DEPP,
     DEPQ,
     DSPP,
     DSPQ,
+    FCPP,
+    FCPQ,
+    FIIP,
+    FIIQ,
+    FMIA,
+    FMID,
+    FMIN,
+    FMIP,
+    FMIQ,
+    FSDP,
+    FSDQ,
+    FSEP,
+    FSEQ,
+    FSFP,
+    FSFQ,
+    FSPP,
+    FSPQ,
     FSRP,
     FSRQ,
+    FXRP,
+    FXRQ,
+    FXSP,
+    FXSQ,
     HIAA,
     HIDA,
     HPIA,
@@ -302,6 +324,116 @@ defmodule FtDexParser.Test.Generators do
     ":79:/VCRV/",
     ":79:/V12T/",
     ":79:/EGBD/",
+    ":79:/DSEA/",
+    ":79:/INRG/",
+    ":79:/FNDR/",
+    ":79:/ESSD/",
+    ":79:/ESED/",
+    ":79:/FSTA/",
+    ":79:/FDVA/",
+    ":79:/FRUR/",
+    ":79:/VSOP/",
+    ":79:/VNBP/",
+    ":79:/VNOP/",
+    ":79:/CSCI/",
+    ":79:/SBPT/",
+    ":79:/SSCP/",
+    ":79:/SNPR/",
+    ":79:/FSSE/",
+    ":79:/NBDP/",
+    ":79:/CSTC/",
+    ":79:/CSMC/",
+    ":79:/RSDR/",
+    ":79:/CSHG/",
+    ":79:/CSTR/",
+    ":79:/CDRT/",
+    ":79:/CPRI/",
+    ":79:/VSTM/",
+    ":79:/VMSQ/",
+    ":79:/VNTS/",
+    ":79:/VNTR/",
+    ":79:/FWBL/",
+    ":79:/FESR/",
+    ":79:/CSCT/",
+    ":79:/ELSD/",
+    ":79:/VUOT/",
+    ":79:/CCSD/",
+    ":79:/CUON/",
+    ":79:/IINI/",
+    ":79:/VNAI/",
+    ":79:/VNAU/",
+    ":79:/VPAI/",
+    ":79:/EDOI/",
+    ":79:/EFPD/",
+    ":79:/CPFQ/",
+    ":79:/ECLD/",
+    ":79:/FDPL/",
+    ":79:/FCIS/",
+    ":79:/VSPD/",
+    ":79:/ELDT/",
+    ":79:/FIDB/",
+    ":79:/CMSC/",
+    ":79:/CTXC/",
+    ":79:/FNPR/",
+    ":79:/VMTA/",
+    ":79:/FRPI/",
+    ":79:/CCBG/",
+    ":79:/FASN/",
+    ":79:/FADI/",
+    ":79:/IAAI/",
+    ":79:/CEOQ/",
+    ":79:/CCOQ/",
+    ":79:/UMMR/",
+    ":79:/IPIS/",
+    ":79:/ISEI/",
+    ":79:/IISA/",
+    ":79:/INIA/",
+    ":79:/IPAI/",
+    ":79:/INPA/",
+    ":79:/CINT/",
+    ":79:/EAMD/",
+    ":79:/EPPD/",
+    ":79:/FEAR/",
+    ":79:/CDCC/",
+    ":79:/DGUA/",
+    ":79:/FLCD/",
+    ":79:/FPDC/",
+    ":79:/FEAW/",
+    ":79:/COSD/",
+    ":79:/IPRP/",
+    ":79:/INPP/",
+    ":79:/CRTT/",
+    ":79:/CNRT/",
+    ":79:/FOIA/",
+    ":79:/IILE/",
+    ":79:/CILS/",
+    ":79:/CICN/",
+    ":79:/CCOL/",
+    ":79:/CCSY/",
+    ":79:/CCPC/",
+    ":79:/CPRO/",
+    ":79:/VCBP/",
+    ":79:/SCBP/",
+    ":79:/VCOP/",
+    ":79:/SCOP/",
+    ":79:/VACI/",
+    ":79:/SACI/",
+    ":79:/VNCB/",
+    ":79:/VNCO/",
+    ":79:/VNAC/",
+    ":79:/FBRQ/",
+    ":79:/ISTI/",
+    ":79:/UCAN/",
+    ":79:/VBNR/",
+    ":79:/VSTQ/",
+    ":79:/VSTB/",
+    ":79:/ICCP/",
+    ":79:/ECPD/",
+    ":79:/VCSB/",
+    ":79:/VCSM/",
+    ":79:/VCSO/",
+    ":79:/DMMD/",
+    ":79:/EAPD/",
     ":18A:",
     ":20:",
     ":23:",
@@ -310,6 +442,7 @@ defmodule FtDexParser.Test.Generators do
     ":31F:",
     ":31P:",
     ":32B:",
+    ":33B:",
     ":35A:",
     ":35B:",
     ":35E:",
@@ -324,6 +457,27 @@ defmodule FtDexParser.Test.Generators do
   @sub_types [
     "ZHDR",
     "ZTLR",
+    "FSEQ",
+    "FSEP",
+    "FSPQ",
+    "FSPP",
+    "FSFQ",
+    "FSFP",
+    "FXSQ",
+    "FXSP",
+    "FSDQ",
+    "FSDP",
+    "FXRQ",
+    "FXRP",
+    "FCPQ",
+    "FCPP",
+    "FIIQ",
+    "FIIP",
+    "FMIN",
+    "FMIA",
+    "FMID",
+    "FMIQ",
+    "FMIP",
     "ADVN",
     "AATN",
     "ACDN",
@@ -680,6 +834,34 @@ defmodule FtDexParser.Test.Generators do
 
   def request_message_gen(item_number) do
     one_of([
+      template_msg_gen(FSEQ, "FSEQ", [4, 5], :request, :forbidden, item_number),
+      template_msg_gen(FSPQ, "FSPQ", [3], :request, :forbidden, item_number),
+      template_msg_gen(FSFQ, "FSFQ", [14], :request, :optional, item_number),
+      template_msg_gen(FXSQ, "FXSQ", [2], :request, :forbidden, item_number),
+      template_msg_gen(FSDQ, "FSDQ", [2], :request, :forbidden, item_number),
+      template_msg_gen(FXRQ, "FXRQ", [2], :request, :required, item_number),
+      template_msg_gen(FCPQ, "FCPQ", [1], :request, :forbidden, item_number),
+      template_msg_gen(FIIQ, "FIIQ", [1], :request, :forbidden, item_number),
+      template_msg_gen(
+        FMIN,
+        "FMIN",
+        [3],
+        :request,
+        :required,
+        item_number,
+        CT0200.block_configs()
+      ),
+      template_msg_gen(
+        FMIA,
+        "FMIA",
+        [3],
+        :request,
+        :required,
+        item_number,
+        CT0200.block_configs()
+      ),
+      template_msg_gen(FMID, "FMID", [1], :request, :required, item_number),
+      template_msg_gen(FMIQ, "FMIQ", [3], :request, :required, item_number),
       ct0020_gen(ADVN, "ADVN", [8], :request, item_number),
       ct0020_gen(AATN, "AATN", [7], :request, item_number),
       ct0020_gen(ACDN, "ACDN", [3], :request, item_number),
@@ -745,6 +927,24 @@ defmodule FtDexParser.Test.Generators do
 
   def response_message_gen(item_number) do
     one_of([
+      template_msg_gen(FSEP, "FSEP", [4], :response, :forbidden, item_number),
+      template_msg_gen(FSEP, "FSEP", [5], :response, :optional, item_number),
+      template_msg_gen(FSPP, "FSPP", [3], :response, :forbidden, item_number),
+      template_msg_gen(FSFP, "FSFP", [14], :response, :optional, item_number),
+      template_msg_gen(FXSP, "FXSP", [2], :response, :forbidden, item_number),
+      template_msg_gen(FSDP, "FSDP", [2], :response, :forbidden, item_number),
+      template_msg_gen(FXRP, "FXRP", [2], :response, :required, item_number),
+      template_msg_gen(FCPP, "FCPP", [1], :response, :forbidden, item_number),
+      template_msg_gen(FIIP, "FIIP", [1], :response, :forbidden, item_number),
+      template_msg_gen(
+        FMIP,
+        "FMIP",
+        [3],
+        :response,
+        :required,
+        item_number,
+        CT0200.block_configs()
+      ),
       ct0020_gen(ATXP, "ATXP", [18], :response, item_number),
       atsp_gen(item_number),
       asmp_gen(item_number),
@@ -2217,15 +2417,31 @@ defmodule FtDexParser.Test.Generators do
   end
 
   defp ct0020_gen(mod, type, versions, direction, item_number) do
-    template_msg_gen(mod, type, versions, direction, :required, item_number)
+    template_msg_gen(
+      mod,
+      type,
+      versions,
+      direction,
+      :required,
+      item_number,
+      CT0020.block_configs()
+    )
   end
 
-  defp template_msg_gen(mod, type, versions, direction, participant_mode, item_number) do
+  defp template_msg_gen(
+         mod,
+         type,
+         versions,
+         direction,
+         participant_mode,
+         item_number,
+         block_configs \\ %{}
+       ) do
     bind(
       crest_header_gen(type, versions, direction, participant_mode, item_number),
       fn {h_lines, hdr} ->
         template = mod.__template__(hdr.version)
-        entry_gens = Enum.map(template, &ct0020_entry_gen/1)
+        entry_gens = Enum.map(template, &template_entry_gen(&1, block_configs))
 
         map(fixed_list(entry_gens), fn parts ->
           {b_lines, attrs} =
@@ -2239,11 +2455,11 @@ defmodule FtDexParser.Test.Generators do
     )
   end
 
-  defp ct0020_entry_gen({:block, attr, min_count, item_tpl}) do
+  defp template_entry_gen({:block, attr, min_count, item_tpl}, block_configs) do
     all_optional? =
       Enum.all?(item_tpl, fn {_, _, p, _} -> p in [:optional, :optional_nullable] end)
 
-    cfg = Map.fetch!(CT0020.block_configs(), attr)
+    cfg = Map.fetch!(block_configs, attr)
 
     item_gen =
       item_tpl
@@ -2307,7 +2523,7 @@ defmodule FtDexParser.Test.Generators do
     end)
   end
 
-  defp ct0020_entry_gen({key, attr, pres, type_spec}) do
+  defp template_entry_gen({key, attr, pres, type_spec}, _block_configs) do
     map(field_presence_gen(key, pres, type_spec), fn
       :omit -> {[], attr, nil}
       {line, val} -> {[line], attr, val}
