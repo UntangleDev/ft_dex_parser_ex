@@ -1,5 +1,10 @@
 # FtDexParser
 
+[![Hex.pm](https://img.shields.io/hexpm/v/ft_dex_parser.svg)](https://hex.pm/packages/ft_dex_parser)
+[![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/ft_dex_parser/)
+[![Total Downloads](https://img.shields.io/hexpm/dt/ft_dex_parser.svg)](https://hex.pm/packages/ft_dex_parser)
+[![License](https://img.shields.io/hexpm/l/ft_dex_parser.svg)](https://github.com/UntangleDev/ft_dex_parser_ex/blob/main/LICENSE)
+
 Elixir parser for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) messaging format (**Version 29.0**).
 
 Currently implements:
