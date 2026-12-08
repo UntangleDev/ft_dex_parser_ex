@@ -210,6 +210,7 @@ FUZZ_RUNS=5000 mix test --only fuzz
 
 # Run Benchee throughput & memory benchmarks
 mix run bench/parse_bench.exs
+mix run bench/encode_bench.exs
 ```
 
 ## License
