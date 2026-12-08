@@ -23,6 +23,14 @@ Currently implements:
   - **Template `CT0071` — Central Sponsor Details** (Chapter 6.5): `QSPQ` (v001), `QSPP` (v001)
   - **Template `CT0074` — TSO Participant Details** (Chapter 6.6): `GTPQ` (v001), `GTPP` (v001)
   - **Template `CT0201` — MMI Issuers** (Chapter 6.7): `GIRQ` (v001), `GIRP` (v001), `GIEQ` (v001), `GIEP` (v001)
+- **Chapter 7 — Member Accounts** (complete chapter):
+  - **Template `CT0010` — Member Accounts** (Chapter 7.2, shared code tables in `CT0010`): `IMAN` (v005), `IMAA` (v005), `IMAD` (v001), `IMAQ` (v005), `IMAP` (v005)
+  - **Template `CT0068` — Repo Member Accounts** (Chapter 7.3): `IMRQ` (v001), `IMRP` (v001)
+  - **Template `CT0072` — Direct Input Option Details** (Chapter 7.4): `IDIQ` (v002, v003), `IDIP` (v002, v003), `IDIA` (v002, v003)
+  - **Template `CT0073` — Settlement Netting Option Details** (Chapter 7.5): `INOQ` (v002), `INOP` (v002), `INOA` (v002)
+  - **Template `CT0077` — Member Account Voting Options** (Chapter 7.6): `IVOA` (v001), `IVOQ` (v001), `IVOP` (v001)
+  - **Template `CT0078` — Voting Service Provider Member Accounts** (Chapter 7.7): `KVAQ` (v001), `KVAP` (v001)
+  - **Template `CT0208` — Auto Splitting Options** (Chapter 7.8): `IASQ` (v001), `IASP` (v001), `IASA` (v001)
 - **Chapter 10 — Core Transactions** (complete chapter):
   - **Template `CT0020` — Transactions** (Chapter 10.2, shared `CT0020.Participant`, `CT0020.StockMovement`, `CT0020.CashMovement`, `CT0020.CrossBorderParty`, plus reused `CT0018.Certificate` and `CT0018.Investor`):
     - `ADVN` (v008), `AATN` (v007), `ACDN` (v003), `ALNN` (v004), `ARAN` (v001, v002), `ASDN` (v005), `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001)

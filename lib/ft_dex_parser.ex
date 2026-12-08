@@ -28,6 +28,20 @@ defmodule FtDexParser do
       - `CT0074` TSO Participant Details (Ch. 6.6): `GTPQ` (v001), `GTPP` (v001)
       - `CT0201` MMI Issuers (Ch. 6.7): `GIRQ` (v001), `GIRP` (v001),
         `GIEQ` (v001), `GIEP` (v001)
+    * Chapter 7 — Member Accounts:
+      - `CT0010` Member Accounts (Ch. 7.2): `IMAN` (v005), `IMAA` (v005),
+        `IMAD` (v001), `IMAQ` (v005), `IMAP` (v005)
+      - `CT0068` Repo Member Accounts (Ch. 7.3): `IMRQ` (v001), `IMRP` (v001)
+      - `CT0072` Direct Input Option Details (Ch. 7.4): `IDIQ` (v002/v003),
+        `IDIP` (v002/v003), `IDIA` (v002/v003)
+      - `CT0073` Settlement Netting Option Details (Ch. 7.5): `INOQ` (v002),
+        `INOP` (v002), `INOA` (v002)
+      - `CT0077` Member Account Voting Options (Ch. 7.6): `IVOA` (v001),
+        `IVOQ` (v001), `IVOP` (v001)
+      - `CT0078` Voting Service Provider Member Accounts (Ch. 7.7):
+        `KVAQ` (v001), `KVAP` (v001)
+      - `CT0208` Auto Splitting Options (Ch. 7.8): `IASQ` (v001), `IASP` (v001),
+        `IASA` (v001)
     * Chapter 10 — Core Transactions:
       - `CT0020` Transactions (Ch. 10.2): `ADVN` (v008), `AATN` (v007),
         `ACDN` (v003), `ALNN` (v004), `ARAN` (v001/v002), `ASDN` (v005),
@@ -208,6 +222,27 @@ defmodule FtDexParser do
     HIAA,
     HIDA,
     HPIA,
+    IASA,
+    IASP,
+    IASQ,
+    IDIA,
+    IDIP,
+    IDIQ,
+    IMAA,
+    IMAD,
+    IMAN,
+    IMAP,
+    IMAQ,
+    IMRP,
+    IMRQ,
+    INOA,
+    INOP,
+    INOQ,
+    IVOA,
+    IVOP,
+    IVOQ,
+    KVAP,
+    KVAQ,
     KVSP,
     KVSQ,
     LCRP,
@@ -292,6 +327,34 @@ defmodule FtDexParser do
     "GIRP" => GIRP,
     "GIEQ" => GIEQ,
     "GIEP" => GIEP,
+    # CT0010 – Member Accounts (Chapter 7.2)
+    "IMAN" => IMAN,
+    "IMAA" => IMAA,
+    "IMAD" => IMAD,
+    "IMAQ" => IMAQ,
+    "IMAP" => IMAP,
+    # CT0068 – Repo Member Accounts (Chapter 7.3)
+    "IMRQ" => IMRQ,
+    "IMRP" => IMRP,
+    # CT0072 – Direct Input Option Details (Chapter 7.4)
+    "IDIQ" => IDIQ,
+    "IDIP" => IDIP,
+    "IDIA" => IDIA,
+    # CT0073 – Settlement Netting Option Details (Chapter 7.5)
+    "INOQ" => INOQ,
+    "INOP" => INOP,
+    "INOA" => INOA,
+    # CT0077 – Member Account Voting Options (Chapter 7.6)
+    "IVOA" => IVOA,
+    "IVOQ" => IVOQ,
+    "IVOP" => IVOP,
+    # CT0078 – Voting Service Provider Member Accounts (Chapter 7.7)
+    "KVAQ" => KVAQ,
+    "KVAP" => KVAP,
+    # CT0208 – Auto Splitting Options (Chapter 7.8)
+    "IASQ" => IASQ,
+    "IASP" => IASP,
+    "IASA" => IASA,
     # CT0020 – Transactions (Chapter 10.2)
     "ADVN" => ADVN,
     "AATN" => AATN,

@@ -118,6 +118,27 @@ defmodule FtDexParser.File do
     HIAA,
     HIDA,
     HPIA,
+    IASA,
+    IASP,
+    IASQ,
+    IDIA,
+    IDIP,
+    IDIQ,
+    IMAA,
+    IMAD,
+    IMAN,
+    IMAP,
+    IMAQ,
+    IMRP,
+    IMRQ,
+    INOA,
+    INOP,
+    INOQ,
+    IVOA,
+    IVOP,
+    IVOQ,
+    KVAP,
+    KVAQ,
     KVSP,
     KVSQ,
     LCRP,
@@ -190,6 +211,27 @@ defmodule FtDexParser.File do
           | GIRP.t()
           | GIEQ.t()
           | GIEP.t()
+          | IMAN.t()
+          | IMAA.t()
+          | IMAD.t()
+          | IMAQ.t()
+          | IMAP.t()
+          | IMRQ.t()
+          | IMRP.t()
+          | IDIQ.t()
+          | IDIP.t()
+          | IDIA.t()
+          | INOQ.t()
+          | INOP.t()
+          | INOA.t()
+          | IVOA.t()
+          | IVOQ.t()
+          | IVOP.t()
+          | KVAQ.t()
+          | KVAP.t()
+          | IASQ.t()
+          | IASP.t()
+          | IASA.t()
           | ADVN.t()
           | AATN.t()
           | ACDN.t()
