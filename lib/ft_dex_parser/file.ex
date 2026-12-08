@@ -68,10 +68,20 @@ defmodule FtDexParser.File do
     BSCQ,
     BSRP,
     BSRQ,
+    CBPP,
+    CBPQ,
+    CCPP,
+    CCPQ,
+    CMPP,
+    CMPQ,
     DEPP,
     DEPQ,
     DSPP,
     DSPQ,
+    EBPP,
+    EBPQ,
+    ECPP,
+    ECPQ,
     FCPP,
     FCPQ,
     FIIP,
@@ -297,6 +307,16 @@ defmodule FtDexParser.File do
           | AEAN.t()
           | AEAD.t()
           | AVCA.t()
+          | CCPQ.t()
+          | CCPP.t()
+          | CMPQ.t()
+          | CMPP.t()
+          | CBPQ.t()
+          | CBPP.t()
+          | EBPQ.t()
+          | EBPP.t()
+          | ECPQ.t()
+          | ECPP.t()
           | BSBQ.t()
           | BSBP.t()
           | BEBQ.t()

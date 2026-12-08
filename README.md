@@ -50,6 +50,9 @@ Currently implements:
   - **Template `CT0040` — Tolerance Match Transactions** (Chapter 15.5): `ATMQ` (v001), `ATMP` (v001)
   - **Template `CT0067` — Receiving Agent Accept/Reject** (Chapter 15.6): `AEAN` (v001), `AEAD` (v001, with repeating transaction/rejection blocks)
   - **Template `CT0205` — Tax Voucher Amend** (Chapter 15.7): `AVCA` (v001)
+- **Chapter 16 — Cash Positions and Cash Postings** (complete chapter):
+  - **Template `CT0006` — Cash Positions** (Chapter 16.2): `CCPQ` (v002), `CCPP` (v002), `CMPQ` (v002), `CMPP` (v002), `CBPQ` (v001), `CBPP` (v001)
+  - **Template `CT0013` — Cash Postings** (Chapter 16.3): `EBPQ` (v002), `EBPP` (v002), `ECPQ` (v001, v002), `ECPP` (v001, v002)
 - **Chapter 17 — Stock Balances and Stock Postings** (complete chapter):
   - **Template `CT0003` — Stock Balances** (Chapter 17.2): `BSBQ` (v003, v004, v005), `BSBP` (v003, v004, v005), `BEBQ` (v001), `BEBP` (v001), `BSRQ` (v001), `BSRP` (v001), `BCBQ` (v001), `BCBP` (v001), `BSCQ` (v001), `BSCP` (v001)
   - **Template `CT0005` — Stock Postings** (Chapter 17.3): `DSPQ` (v001, v002), `DSPP` (v001, v002), `DEPQ` (v001), `DEPP` (v001), `AOCQ` (v001), `AOCP` (v001)

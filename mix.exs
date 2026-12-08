@@ -208,6 +208,18 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.AEAD.Rejection,
           FtDexParser.Messages.AVCA
         ],
+        "Ch. 16 – Cash Positions & Postings": [
+          FtDexParser.Messages.CCPQ,
+          FtDexParser.Messages.CCPP,
+          FtDexParser.Messages.CMPQ,
+          FtDexParser.Messages.CMPP,
+          FtDexParser.Messages.CBPQ,
+          FtDexParser.Messages.CBPP,
+          FtDexParser.Messages.EBPQ,
+          FtDexParser.Messages.EBPP,
+          FtDexParser.Messages.ECPQ,
+          FtDexParser.Messages.ECPP
+        ],
         "CT0003 – Stock Balances": [
           FtDexParser.Messages.BSBQ,
           FtDexParser.Messages.BSBP,

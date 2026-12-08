@@ -66,6 +66,11 @@ defmodule FtDexParser do
       - `CT0040` Tolerance Match Transactions (Ch. 15.5): `ATMQ` (v001), `ATMP` (v001)
       - `CT0067` Receiving Agent Accept/Reject (Ch. 15.6): `AEAN` (v001), `AEAD` (v001)
       - `CT0205` Tax Voucher Amend (Ch. 15.7): `AVCA` (v001)
+    * Chapter 16 — Cash Positions and Cash Postings:
+      - `CT0006` Cash Positions (Ch. 16.2): `CCPQ` (v002), `CCPP` (v002),
+        `CMPQ` (v002), `CMPP` (v002), `CBPQ` (v001), `CBPP` (v001)
+      - `CT0013` Cash Postings (Ch. 16.3): `EBPQ` (v002), `EBPP` (v002),
+        `ECPQ` (v001/v002), `ECPP` (v001/v002)
     * Chapter 17 — Stock Balances and Stock Postings:
       - `CT0003` Stock Balances (Ch. 17.2): `BSBQ` (v003/v004/v005),
         `BSBP` (v003/v004/v005), `BEBQ` (v001), `BEBP` (v001), `BSRQ` (v001),
@@ -178,10 +183,20 @@ defmodule FtDexParser do
     BSCQ,
     BSRP,
     BSRQ,
+    CBPP,
+    CBPQ,
+    CCPP,
+    CCPQ,
+    CMPP,
+    CMPQ,
     DEPP,
     DEPQ,
     DSPP,
     DSPQ,
+    EBPP,
+    EBPQ,
+    ECPP,
+    ECPQ,
     FCPP,
     FCPQ,
     FIIP,
@@ -439,6 +454,18 @@ defmodule FtDexParser do
     "AEAD" => AEAD,
     # CT0205 – Tax Voucher Amend (Chapter 15.7)
     "AVCA" => AVCA,
+    # CT0006 – Cash Positions (Chapter 16.2)
+    "CCPQ" => CCPQ,
+    "CCPP" => CCPP,
+    "CMPQ" => CMPQ,
+    "CMPP" => CMPP,
+    "CBPQ" => CBPQ,
+    "CBPP" => CBPP,
+    # CT0013 – Cash Postings (Chapter 16.3)
+    "EBPQ" => EBPQ,
+    "EBPP" => EBPP,
+    "ECPQ" => ECPQ,
+    "ECPP" => ECPP,
     # CT0003 – Stock Balances (Chapter 17.2)
     "BSBQ" => BSBQ,
     "BSBP" => BSBP,
