@@ -194,6 +194,27 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.AFTQ,
           FtDexParser.Messages.AFTP
         ],
+        "Ch. 11 – Deliveries By Value": [
+          FtDexParser.Messages.CT0031,
+          FtDexParser.Messages.CT0031.Participant,
+          FtDexParser.Messages.NDDN,
+          FtDexParser.Messages.NDDA,
+          FtDexParser.Messages.NDDD,
+          FtDexParser.Messages.NDDQ,
+          FtDexParser.Messages.NDDP,
+          FtDexParser.Messages.NSDQ,
+          FtDexParser.Messages.NSDP,
+          FtDexParser.Messages.NVTQ,
+          FtDexParser.Messages.NVTP,
+          FtDexParser.Messages.NVDQ,
+          FtDexParser.Messages.NVDP,
+          FtDexParser.Messages.NTAN,
+          FtDexParser.Messages.NTAA,
+          FtDexParser.Messages.NTAQ,
+          FtDexParser.Messages.NTAP,
+          FtDexParser.Messages.NTTQ,
+          FtDexParser.Messages.NTTP
+        ],
         "Ch. 15 – Other Transaction Messages": [
           FtDexParser.Messages.ASCN,
           FtDexParser.Messages.ASCD,

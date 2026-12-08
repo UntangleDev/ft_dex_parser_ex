@@ -185,6 +185,23 @@ defmodule FtDexParser.File do
     MRCQ,
     MRSQ,
     MRXQ,
+    NDDA,
+    NDDD,
+    NDDN,
+    NDDP,
+    NDDQ,
+    NSDP,
+    NSDQ,
+    NTAA,
+    NTAN,
+    NTAP,
+    NTAQ,
+    NTTP,
+    NTTQ,
+    NVDP,
+    NVDQ,
+    NVTP,
+    NVTQ,
     OAKP,
     OFIQ,
     OFNP,
@@ -305,6 +322,23 @@ defmodule FtDexParser.File do
           | ASMP.t()
           | AFTQ.t()
           | AFTP.t()
+          | NDDN.t()
+          | NDDA.t()
+          | NDDD.t()
+          | NDDQ.t()
+          | NDDP.t()
+          | NSDQ.t()
+          | NSDP.t()
+          | NVTQ.t()
+          | NVTP.t()
+          | NVDQ.t()
+          | NVDP.t()
+          | NTAN.t()
+          | NTAA.t()
+          | NTAQ.t()
+          | NTAP.t()
+          | NTTQ.t()
+          | NTTP.t()
           | ASCN.t()
           | ASCD.t()
           | ABAN.t()

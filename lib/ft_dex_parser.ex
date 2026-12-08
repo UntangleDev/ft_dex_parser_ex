@@ -59,6 +59,14 @@ defmodule FtDexParser do
       - `CT0026` Transaction Status (Ch. 10.4): `ATHQ` (v003), `ATSP` (v003)
       - `CT0052` Stock Movements (Ch. 10.5): `ASMQ` (v002), `ASMP` (v002)
       - `CT0102` Failed Transactions (Ch. 10.6): `AFTQ` (v001), `AFTP` (v001)
+    * Chapter 11 — Deliveries By Value:
+      - `CT0031` Delivery by Value (Ch. 11.2): `NDDN` (v007), `NDDA` (v003),
+        `NDDD` (v001), `NDDQ` (v007), `NDDP` (v007), `NSDQ` (v001), `NSDP` (v001)
+      - `CT0047` DBV Stock Valuation (Ch. 11.3): `NVTQ` (v003/v004),
+        `NVTP` (v003/v004), `NVDQ` (v002/v003), `NVDP` (v002/v003)
+      - `CT0215` Term DBV Adjustments (Ch. 11.4): `NTAN` (v001/v002),
+        `NTAA` (v001), `NTAQ` (v001/v002), `NTAP` (v001/v002), `NTTQ` (v001),
+        `NTTP` (v001)
     * Chapter 15 — Other Transaction Messages:
       - `CT0019` Stock Deposit Certificates (Ch. 15.2): `ASCN` (v001), `ASCD` (v001)
       - `CT0028` Buyer Accept (Ch. 15.3): `ABAN` (v002)
@@ -305,6 +313,23 @@ defmodule FtDexParser do
     MRCQ,
     MRSQ,
     MRXQ,
+    NDDA,
+    NDDD,
+    NDDN,
+    NDDP,
+    NDDQ,
+    NSDP,
+    NSDQ,
+    NTAA,
+    NTAN,
+    NTAP,
+    NTAQ,
+    NTTP,
+    NTTQ,
+    NVDP,
+    NVDQ,
+    NVTP,
+    NVTQ,
     OAKP,
     OFIQ,
     OFNP,
@@ -451,6 +476,26 @@ defmodule FtDexParser do
     # CT0102 – Failed Transactions (Chapter 10.6)
     "AFTQ" => AFTQ,
     "AFTP" => AFTP,
+    # CT0031 – Delivery by Value (Chapter 11.2)
+    "NDDN" => NDDN,
+    "NDDA" => NDDA,
+    "NDDD" => NDDD,
+    "NDDQ" => NDDQ,
+    "NDDP" => NDDP,
+    "NSDQ" => NSDQ,
+    "NSDP" => NSDP,
+    # CT0047 – DBV Stock Valuation (Chapter 11.3)
+    "NVTQ" => NVTQ,
+    "NVTP" => NVTP,
+    "NVDQ" => NVDQ,
+    "NVDP" => NVDP,
+    # CT0215 – Term DBV Adjustments (Chapter 11.4)
+    "NTAN" => NTAN,
+    "NTAA" => NTAA,
+    "NTAQ" => NTAQ,
+    "NTAP" => NTAP,
+    "NTTQ" => NTTQ,
+    "NTTP" => NTTP,
     # CT0019 – Stock Deposit Certificates (Chapter 15.2)
     "ASCN" => ASCN,
     "ASCD" => ASCD,
