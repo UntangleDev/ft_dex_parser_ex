@@ -137,6 +137,19 @@ defmodule FtDexParser.File do
     IVOA,
     IVOP,
     IVOQ,
+    JCBD,
+    JCMA,
+    JCMN,
+    JCMP,
+    JCMQ,
+    JCPA,
+    JCPD,
+    JCPN,
+    JCPP,
+    JCPQ,
+    JCSA,
+    JCUP,
+    JCUQ,
     KVAP,
     KVAQ,
     KVSP,
@@ -232,6 +245,19 @@ defmodule FtDexParser.File do
           | IASQ.t()
           | IASP.t()
           | IASA.t()
+          | JCPN.t()
+          | JCPA.t()
+          | JCPD.t()
+          | JCBD.t()
+          | JCPQ.t()
+          | JCPP.t()
+          | JCSA.t()
+          | JCUQ.t()
+          | JCUP.t()
+          | JCMN.t()
+          | JCMA.t()
+          | JCMQ.t()
+          | JCMP.t()
           | ADVN.t()
           | AATN.t()
           | ACDN.t()

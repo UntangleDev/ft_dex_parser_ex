@@ -139,6 +139,22 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.IASP,
           FtDexParser.Messages.IASA
         ],
+        "Ch. 8 – Caps & CMAs": [
+          FtDexParser.Messages.CT0011,
+          FtDexParser.Messages.JCPN,
+          FtDexParser.Messages.JCPA,
+          FtDexParser.Messages.JCPD,
+          FtDexParser.Messages.JCBD,
+          FtDexParser.Messages.JCPQ,
+          FtDexParser.Messages.JCPP,
+          FtDexParser.Messages.JCSA,
+          FtDexParser.Messages.JCUQ,
+          FtDexParser.Messages.JCUP,
+          FtDexParser.Messages.JCMN,
+          FtDexParser.Messages.JCMA,
+          FtDexParser.Messages.JCMQ,
+          FtDexParser.Messages.JCMP
+        ],
         "CT0020 – Core Transactions": [
           FtDexParser.Messages.CT0020,
           FtDexParser.Messages.CT0020.Participant,

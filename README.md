@@ -31,6 +31,9 @@ Currently implements:
   - **Template `CT0077` — Member Account Voting Options** (Chapter 7.6): `IVOA` (v001), `IVOQ` (v001), `IVOP` (v001)
   - **Template `CT0078` — Voting Service Provider Member Accounts** (Chapter 7.7): `KVAQ` (v001), `KVAP` (v001)
   - **Template `CT0208` — Auto Splitting Options** (Chapter 7.8): `IASQ` (v001), `IASP` (v001), `IASA` (v001)
+- **Chapter 8 — Caps and Cash Memorandum Accounts** (complete chapter):
+  - **Template `CT0011` — Caps** (Chapter 8.2, shared code tables in `CT0011`): `JCPN` (v001, v002), `JCPA` (v001, v002), `JCPD` (v001), `JCBD` (v001), `JCPQ` (v002, v003), `JCPP` (v002, v003), `JCSA` (v002), `JCUQ` (v001), `JCUP` (v001)
+  - **Template `CT0012` — Cash Memorandum Account Details** (Chapter 8.3): `JCMN` (v001), `JCMA` (v001), `JCMQ` (v001), `JCMP` (v001)
 - **Chapter 10 — Core Transactions** (complete chapter):
   - **Template `CT0020` — Transactions** (Chapter 10.2, shared `CT0020.Participant`, `CT0020.StockMovement`, `CT0020.CashMovement`, `CT0020.CrossBorderParty`, plus reused `CT0018.Certificate` and `CT0018.Investor`):
     - `ADVN` (v008), `AATN` (v007), `ACDN` (v003), `ALNN` (v004), `ARAN` (v001, v002), `ASDN` (v005), `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001)

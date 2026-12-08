@@ -42,6 +42,12 @@ defmodule FtDexParser do
         `KVAQ` (v001), `KVAP` (v001)
       - `CT0208` Auto Splitting Options (Ch. 7.8): `IASQ` (v001), `IASP` (v001),
         `IASA` (v001)
+    * Chapter 8 — Caps and Cash Memorandum Accounts:
+      - `CT0011` Caps (Ch. 8.2): `JCPN` (v001/v002), `JCPA` (v001/v002),
+        `JCPD` (v001), `JCBD` (v001), `JCPQ` (v002/v003), `JCPP` (v002/v003),
+        `JCSA` (v002), `JCUQ` (v001), `JCUP` (v001)
+      - `CT0012` Cash Memorandum Account Details (Ch. 8.3): `JCMN` (v001),
+        `JCMA` (v001), `JCMQ` (v001), `JCMP` (v001)
     * Chapter 10 — Core Transactions:
       - `CT0020` Transactions (Ch. 10.2): `ADVN` (v008), `AATN` (v007),
         `ACDN` (v003), `ALNN` (v004), `ARAN` (v001/v002), `ASDN` (v005),
@@ -241,6 +247,19 @@ defmodule FtDexParser do
     IVOA,
     IVOP,
     IVOQ,
+    JCBD,
+    JCMA,
+    JCMN,
+    JCMP,
+    JCMQ,
+    JCPA,
+    JCPD,
+    JCPN,
+    JCPP,
+    JCPQ,
+    JCSA,
+    JCUP,
+    JCUQ,
     KVAP,
     KVAQ,
     KVSP,
@@ -355,6 +374,21 @@ defmodule FtDexParser do
     "IASQ" => IASQ,
     "IASP" => IASP,
     "IASA" => IASA,
+    # CT0011 – Caps (Chapter 8.2)
+    "JCPN" => JCPN,
+    "JCPA" => JCPA,
+    "JCPD" => JCPD,
+    "JCBD" => JCBD,
+    "JCPQ" => JCPQ,
+    "JCPP" => JCPP,
+    "JCSA" => JCSA,
+    "JCUQ" => JCUQ,
+    "JCUP" => JCUP,
+    # CT0012 – Cash Memorandum Account Details (Chapter 8.3)
+    "JCMN" => JCMN,
+    "JCMA" => JCMA,
+    "JCMQ" => JCMQ,
+    "JCMP" => JCMP,
     # CT0020 – Transactions (Chapter 10.2)
     "ADVN" => ADVN,
     "AATN" => AATN,
