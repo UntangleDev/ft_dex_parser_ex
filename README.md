@@ -4,10 +4,11 @@
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/ft_dex_parser/)
 [![Total Downloads](https://img.shields.io/hexpm/dt/ft_dex_parser.svg)](https://hex.pm/packages/ft_dex_parser)
 [![License](https://img.shields.io/hexpm/l/ft_dex_parser.svg)](https://github.com/UntangleDev/ft_dex_parser_ex/blob/main/LICENSE)
+[![CI](https://github.com/UntangleDev/ft_dex_parser_ex/actions/workflows/ci.yml/badge.svg)](https://github.com/UntangleDev/ft_dex_parser_ex/actions/workflows/ci.yml)
 
 Elixir parser for the Euroclear UK & International (CREST) File Transfer Data Exchange (FT DEX) messaging format (**Version 29.0**).
 
-Currently implements:
+Currently implements **16 of 28** data-message chapters (**72 of 99** main-body templates, **245 message types / 299 versioned templates**):
 
 - Field tokenizer for `:tag:value` and `:79:/codeword/value` CRLF-delimited wire format (Chapter 3.4), including `ONKP` embedded `:79:/HSMT/` handling
 - Repeating-block template engine with `:18A:` block count verification (Chapter 4.3.1)
@@ -134,6 +135,18 @@ Currently implements:
   - **Template `CT0210` — Transaction Report Status Change Response** (Chapter 30.6): `ARSP` (v001)
 - Exact `Decimal` values for unsigned/signed quantities and prices (`zd`, `n,n`, `[N]n,n`, Type 3 `[N]15d`), unit breakdowns, certificate shapes, and unsigned/signed `%FtDexParser.Money{}` amounts (Type 1 & Type 2, preserving wire scale)
 - Fallback `%FtDexParser.RawSubMessage{}` preservation for other message types
+
+## Installation
+
+Add `ft_dex_parser` to your list of dependencies in `mix.exs` (requires Elixir `~> 1.20`):
+
+```elixir
+def deps do
+  [
+    {:ft_dex_parser, "~> 0.2.0"}
+  ]
+end
+```
 
 ## Usage
 
