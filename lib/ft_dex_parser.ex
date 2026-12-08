@@ -82,6 +82,11 @@ defmodule FtDexParser do
       - `CT0079` Voting Stock Balances (Ch. 17.5): `KVSQ` (v001), `KVSP` (v001)
       - `CT0216` Funds Group 1 & 2 Unit Balances (Ch. 17.6): `BFGQ` (v001),
         `BFGP` (v001)
+    * Chapter 18 — Open Balances and Open Transactions:
+      - `CT0037` Open Stock Balances (Ch. 18.2): `BOSQ` (v001), `BOSP` (v001)
+      - `CT0038` Open Cash Balances (Ch. 18.3): `BOCQ` (v001), `BOCP` (v001)
+      - `CT0039` Open Transactions (Ch. 18.4): `AOTQ` (v001), `AOTP` (v001),
+        `AUTQ` (v001/v002), `AUTP` (v001/v002)
     * Template `CT0018` — Register Update Requests (Chapter 21.2):
       `LRRA` (v001), `LRRQ` (v001/v002), `LSDP` (v001), `LSWP` (v001),
       `LPPP` (v001/v002), `LCRP` (v001), `LRAP` (v001), `LSTP` (v001), `LSRP` (v001)
@@ -139,6 +144,8 @@ defmodule FtDexParser do
     ALNN,
     AOCP,
     AOCQ,
+    AOTP,
+    AOTQ,
     APYN,
     ARAN,
     ARCN,
@@ -167,6 +174,8 @@ defmodule FtDexParser do
     AUBP,
     AUBQ,
     AUSN,
+    AUTP,
+    AUTQ,
     AVCA,
     AXDN,
     BCBP,
@@ -175,6 +184,10 @@ defmodule FtDexParser do
     BEBQ,
     BFGP,
     BFGQ,
+    BOCP,
+    BOCQ,
+    BOSP,
+    BOSQ,
     BRBP,
     BRBQ,
     BSBP,
@@ -493,6 +506,17 @@ defmodule FtDexParser do
     # CT0216 – Funds Group 1 and 2 Unit Balances (Chapter 17.6)
     "BFGQ" => BFGQ,
     "BFGP" => BFGP,
+    # CT0037 – Open Stock Balances (Chapter 18.2)
+    "BOSQ" => BOSQ,
+    "BOSP" => BOSP,
+    # CT0038 – Open Cash Balances (Chapter 18.3)
+    "BOCQ" => BOCQ,
+    "BOCP" => BOCP,
+    # CT0039 – Open Transactions (Chapter 18.4)
+    "AOTQ" => AOTQ,
+    "AOTP" => AOTP,
+    "AUTQ" => AUTQ,
+    "AUTP" => AUTP,
     # CT0018 – Register Update Requests (Chapter 21.2)
     "LRRA" => LRRA,
     "LRRQ" => LRRQ,

@@ -59,6 +59,10 @@ Currently implements:
   - **Template `CT0064` — Repo Balance** (Chapter 17.4): `BRBQ` (v001), `BRBP` (v001)
   - **Template `CT0079` — Voting Stock Balances** (Chapter 17.5): `KVSQ` (v001), `KVSP` (v001)
   - **Template `CT0216` — Funds Group 1 and 2 Unit Balances** (Chapter 17.6): `BFGQ` (v001), `BFGP` (v001)
+- **Chapter 18 — Open Balances and Open Transactions** (complete chapter):
+  - **Template `CT0037` — Open Stock Balances** (Chapter 18.2): `BOSQ` (v001), `BOSP` (v001)
+  - **Template `CT0038` — Open Cash Balances** (Chapter 18.3): `BOCQ` (v001), `BOCP` (v001)
+  - **Template `CT0039` — Open Transactions** (Chapter 18.4): `AOTQ` (v001), `AOTP` (v001), `AUTQ` (v001, v002), `AUTP` (v001, v002)
 - **Chapter 21 — Registrar Messages** (complete chapter):
   - **Template `CT0018` — Register Update Requests** (Chapter 21.2):
     - `LRRA` (v001) — RUR Action Response

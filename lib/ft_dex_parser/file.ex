@@ -24,6 +24,8 @@ defmodule FtDexParser.File do
     ALNN,
     AOCP,
     AOCQ,
+    AOTP,
+    AOTQ,
     APYN,
     ARAN,
     ARCN,
@@ -52,6 +54,8 @@ defmodule FtDexParser.File do
     AUBP,
     AUBQ,
     AUSN,
+    AUTP,
+    AUTQ,
     AVCA,
     AXDN,
     BCBP,
@@ -60,6 +64,10 @@ defmodule FtDexParser.File do
     BEBQ,
     BFGP,
     BFGQ,
+    BOCP,
+    BOCQ,
+    BOSP,
+    BOSQ,
     BRBP,
     BRBQ,
     BSBP,
@@ -339,6 +347,14 @@ defmodule FtDexParser.File do
           | KVSP.t()
           | BFGQ.t()
           | BFGP.t()
+          | BOSQ.t()
+          | BOSP.t()
+          | BOCQ.t()
+          | BOCP.t()
+          | AOTQ.t()
+          | AOTP.t()
+          | AUTQ.t()
+          | AUTP.t()
           | LRRA.t()
           | LRRQ.t()
           | LSDP.t()

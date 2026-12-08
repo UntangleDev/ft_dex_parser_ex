@@ -248,6 +248,16 @@ defmodule FtDexParser.MixProject do
           FtDexParser.Messages.BFGQ,
           FtDexParser.Messages.BFGP
         ],
+        "Ch. 18 – Open Balances & Transactions": [
+          FtDexParser.Messages.BOSQ,
+          FtDexParser.Messages.BOSP,
+          FtDexParser.Messages.BOCQ,
+          FtDexParser.Messages.BOCP,
+          FtDexParser.Messages.AOTQ,
+          FtDexParser.Messages.AOTP,
+          FtDexParser.Messages.AUTQ,
+          FtDexParser.Messages.AUTP
+        ],
         "CT0018 – Register Update Requests": [
           FtDexParser.Messages.CT0018,
           FtDexParser.Messages.CT0018.Certificate,
