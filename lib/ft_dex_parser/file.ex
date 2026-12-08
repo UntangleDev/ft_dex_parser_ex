@@ -95,6 +95,26 @@ defmodule FtDexParser.File do
     FXRQ,
     FXSP,
     FXSQ,
+    GCCP,
+    GCCQ,
+    GIEP,
+    GIEQ,
+    GIRP,
+    GIRQ,
+    GPAA,
+    GPAD,
+    GPAN,
+    GPAP,
+    GPAQ,
+    GPRP,
+    GPRQ,
+    GPTP,
+    GPTQ,
+    GPVQ,
+    GTPP,
+    GTPQ,
+    GTSP,
+    GTSQ,
     HIAA,
     HIDA,
     HPIA,
@@ -118,7 +138,9 @@ defmodule FtDexParser.File do
     OFNP,
     OFTP,
     OFTQ,
-    ONKP
+    ONKP,
+    QSPP,
+    QSPQ
   }
 
   @enforce_keys [:header, :messages, :trailer]
@@ -146,6 +168,28 @@ defmodule FtDexParser.File do
           | FMID.t()
           | FMIQ.t()
           | FMIP.t()
+          | GPAN.t()
+          | GPAD.t()
+          | GPAQ.t()
+          | GPAP.t()
+          | GPTQ.t()
+          | GPTP.t()
+          | GPVQ.t()
+          | GPRQ.t()
+          | GPRP.t()
+          | GPAA.t()
+          | GTSQ.t()
+          | GTSP.t()
+          | GCCQ.t()
+          | GCCP.t()
+          | QSPQ.t()
+          | QSPP.t()
+          | GTPQ.t()
+          | GTPP.t()
+          | GIRQ.t()
+          | GIRP.t()
+          | GIEQ.t()
+          | GIEP.t()
           | ADVN.t()
           | AATN.t()
           | ACDN.t()

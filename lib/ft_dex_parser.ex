@@ -18,6 +18,16 @@ defmodule FtDexParser do
       - `CT0088` Issuer Security Details (Ch. 5.7): `FIIQ` (v001), `FIIP` (v001)
       - `CT0200` MMI Issuance (Ch. 5.8): `FMIN` (v003), `FMIA` (v003),
         `FMID` (v001), `FMIQ` (v003), `FMIP` (v003)
+    * Chapter 6 — Participants:
+      - `CT0007` Participant Details (Ch. 6.2): `GPAN` (v006), `GPAD` (v001),
+        `GPAQ` (v012), `GPAP` (v012), `GPTQ` (v002), `GPTP` (v002),
+        `GPVQ` (v012), `GPRQ` (v002), `GPRP` (v002), `GPAA` (v002/v003)
+      - `CT0054` Trade Feed Settlement Participants (Ch. 6.3): `GTSQ` (v001), `GTSP` (v001)
+      - `CT0055` CCP Clearings (Ch. 6.4): `GCCQ` (v001/v002), `GCCP` (v001/v002)
+      - `CT0071` Central Sponsor Details (Ch. 6.5): `QSPQ` (v001), `QSPP` (v001)
+      - `CT0074` TSO Participant Details (Ch. 6.6): `GTPQ` (v001), `GTPP` (v001)
+      - `CT0201` MMI Issuers (Ch. 6.7): `GIRQ` (v001), `GIRP` (v001),
+        `GIEQ` (v001), `GIEP` (v001)
     * Chapter 10 — Core Transactions:
       - `CT0020` Transactions (Ch. 10.2): `ADVN` (v008), `AATN` (v007),
         `ACDN` (v003), `ALNN` (v004), `ARAN` (v001/v002), `ASDN` (v005),
@@ -175,6 +185,26 @@ defmodule FtDexParser do
     FXRQ,
     FXSP,
     FXSQ,
+    GCCP,
+    GCCQ,
+    GIEP,
+    GIEQ,
+    GIRP,
+    GIRQ,
+    GPAA,
+    GPAD,
+    GPAN,
+    GPAP,
+    GPAQ,
+    GPRP,
+    GPRQ,
+    GPTP,
+    GPTQ,
+    GPVQ,
+    GTPP,
+    GTPQ,
+    GTSP,
+    GTSQ,
     HIAA,
     HIDA,
     HPIA,
@@ -198,7 +228,9 @@ defmodule FtDexParser do
     OFNP,
     OFTP,
     OFTQ,
-    ONKP
+    ONKP,
+    QSPP,
+    QSPQ
   }
 
   @control_types ["ZHDR", "ZTLR"]
@@ -232,6 +264,34 @@ defmodule FtDexParser do
     "FMID" => FMID,
     "FMIQ" => FMIQ,
     "FMIP" => FMIP,
+    # CT0007 – Participant Details (Chapter 6.2)
+    "GPAN" => GPAN,
+    "GPAD" => GPAD,
+    "GPAQ" => GPAQ,
+    "GPAP" => GPAP,
+    "GPTQ" => GPTQ,
+    "GPTP" => GPTP,
+    "GPVQ" => GPVQ,
+    "GPRQ" => GPRQ,
+    "GPRP" => GPRP,
+    "GPAA" => GPAA,
+    # CT0054 – Trade Feed Settlement Participants (Chapter 6.3)
+    "GTSQ" => GTSQ,
+    "GTSP" => GTSP,
+    # CT0055 – CCP Clearings (Chapter 6.4)
+    "GCCQ" => GCCQ,
+    "GCCP" => GCCP,
+    # CT0071 – Central Sponsor Details (Chapter 6.5)
+    "QSPQ" => QSPQ,
+    "QSPP" => QSPP,
+    # CT0074 – TSO Participant Details (Chapter 6.6)
+    "GTPQ" => GTPQ,
+    "GTPP" => GTPP,
+    # CT0201 – MMI Issuers (Chapter 6.7)
+    "GIRQ" => GIRQ,
+    "GIRP" => GIRP,
+    "GIEQ" => GIEQ,
+    "GIEP" => GIEP,
     # CT0020 – Transactions (Chapter 10.2)
     "ADVN" => ADVN,
     "AATN" => AATN,

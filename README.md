@@ -16,6 +16,13 @@ Currently implements:
   - **Template `CT0063` — CCP Security Prices** (Chapter 5.6): `FCPQ` (v001), `FCPP` (v001)
   - **Template `CT0088` — Issuer Security Details** (Chapter 5.7): `FIIQ` (v001), `FIIP` (v001)
   - **Template `CT0200` — MMI Issuance** (Chapter 5.8, shared `CT0200.CouponPayment` repeating block): `FMIN` (v003), `FMIA` (v003), `FMID` (v001), `FMIQ` (v003), `FMIP` (v003)
+- **Chapter 6 — Participants** (complete chapter):
+  - **Template `CT0007` — Participant Details** (Chapter 6.2, shared `CT0007.InvestorName` & code tables): `GPAN` (v006), `GPAD` (v001), `GPAQ` (v012), `GPAP` (v012), `GPTQ` (v002), `GPTP` (v002), `GPVQ` (v012), `GPRQ` (v002), `GPRP` (v002), `GPAA` (v002, v003)
+  - **Template `CT0054` — Trade Feed Settlement Participants** (Chapter 6.3): `GTSQ` (v001), `GTSP` (v001)
+  - **Template `CT0055` — CCP Clearings** (Chapter 6.4): `GCCQ` (v001, v002), `GCCP` (v001, v002)
+  - **Template `CT0071` — Central Sponsor Details** (Chapter 6.5): `QSPQ` (v001), `QSPP` (v001)
+  - **Template `CT0074` — TSO Participant Details** (Chapter 6.6): `GTPQ` (v001), `GTPP` (v001)
+  - **Template `CT0201` — MMI Issuers** (Chapter 6.7): `GIRQ` (v001), `GIRP` (v001), `GIEQ` (v001), `GIEP` (v001)
 - **Chapter 10 — Core Transactions** (complete chapter):
   - **Template `CT0020` — Transactions** (Chapter 10.2, shared `CT0020.Participant`, `CT0020.StockMovement`, `CT0020.CashMovement`, `CT0020.CrossBorderParty`, plus reused `CT0018.Certificate` and `CT0018.Investor`):
     - `ADVN` (v008), `AATN` (v007), `ACDN` (v003), `ALNN` (v004), `ARAN` (v001, v002), `ASDN` (v005), `ASWN` (v005), `ATEN` (v001), `AFEN` (v001), `AUSN` (v001)
