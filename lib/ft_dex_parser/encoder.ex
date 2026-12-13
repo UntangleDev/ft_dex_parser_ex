@@ -37,6 +37,7 @@ defmodule FtDexParser.Encoder do
   @max_block_count 99
   @crlf "\r\n"
   @lf "\n"
+  @mode_spec {:enum, {:fixed_a, 1}, Types.modes()}
 
   @header_rules %{
     FtDexParser.Messages.AATN => {"AATN", [7], :request, :required},
@@ -293,9 +294,24 @@ defmodule FtDexParser.Encoder do
   Encodes a complete `%FtDexParser.File{}` into a wire binary.
   """
   @spec encode(File.t(), keyword()) :: {:ok, binary()} | {:error, Error.t()}
-  def encode(%File{} = file, opts \\ []) do
-    with {:ok, io} <- encode_iodata(file, opts) do
-      {:ok, IO.iodata_to_binary(io)}
+  def encode(%File{header: header, messages: messages, trailer: trailer}, opts \\ []) do
+    eol = line_ending!(opts)
+    unknown_mode = unknown_mode!(opts)
+
+    with acc when is_binary(acc) <- do_encode_header_into(header, eol, <<>>),
+         :ok <- check_item_number(header.item_number, 1),
+         :ok <- check_messages_list(messages),
+         bin when is_binary(bin) <-
+           encode_body_and_trailer_into(
+             messages,
+             trailer,
+             2,
+             Header.response?(header),
+             unknown_mode,
+             eol,
+             acc
+           ) do
+      {:ok, bin}
     end
   end
 
@@ -318,15 +334,15 @@ defmodule FtDexParser.Encoder do
     eol = line_ending!(opts)
     unknown_mode = unknown_mode!(opts)
 
-    with {:ok, header_io} <- do_encode_header(header, eol),
+    with header_bin when is_binary(header_bin) <- do_encode_header_into(header, eol, <<>>),
          :ok <- check_item_number(header.item_number, 1),
          :ok <- check_messages_list(messages),
-         {:ok, body_ios, next_item} <-
+         {:ok, body_bins, next_item} <-
            encode_body_messages(messages, 2, Header.response?(header), unknown_mode, eol, []),
-         {:ok, trailer_io} <- do_encode_trailer(trailer, eol),
+         trailer_bin when is_binary(trailer_bin) <- do_encode_trailer_into(trailer, eol, <<>>),
          :ok <- check_item_number(trailer.item_number, next_item),
          :ok <- check_item_count(trailer.item_count, next_item) do
-      {:ok, [header_io, body_ios, trailer_io]}
+      {:ok, [header_bin, body_bins, trailer_bin]}
     end
   end
 
@@ -347,8 +363,12 @@ defmodule FtDexParser.Encoder do
   """
   @spec encode_sub_message(File.sub_message(), keyword()) :: {:ok, binary()} | {:error, Error.t()}
   def encode_sub_message(message, opts \\ []) do
-    with {:ok, io} <- encode_sub_message_iodata(message, opts) do
-      {:ok, IO.iodata_to_binary(io)}
+    eol = line_ending!(opts)
+    unknown_mode = unknown_mode!(opts)
+
+    case do_encode_sub_message_into(message, nil, unknown_mode, eol, <<>>) do
+      bin when is_binary(bin) -> {:ok, bin}
+      {:error, _} = err -> err
     end
   end
 
@@ -370,9 +390,7 @@ defmodule FtDexParser.Encoder do
   @spec encode_sub_message_iodata(File.sub_message(), keyword()) ::
           {:ok, iodata()} | {:error, Error.t()}
   def encode_sub_message_iodata(message, opts \\ []) do
-    eol = line_ending!(opts)
-    unknown_mode = unknown_mode!(opts)
-    do_encode_sub_message(message, nil, unknown_mode, eol)
+    encode_sub_message(message, opts)
   end
 
   @doc """
@@ -380,7 +398,10 @@ defmodule FtDexParser.Encoder do
   """
   @spec encode_header_iodata(Header.t(), keyword()) :: {:ok, iodata()} | {:error, Error.t()}
   def encode_header_iodata(header, opts \\ []) do
-    do_encode_header(header, line_ending!(opts))
+    case do_encode_header_into(header, line_ending!(opts), <<>>) do
+      bin when is_binary(bin) -> {:ok, bin}
+      {:error, _} = err -> err
+    end
   end
 
   @doc """
@@ -388,7 +409,10 @@ defmodule FtDexParser.Encoder do
   """
   @spec encode_trailer_iodata(Trailer.t(), keyword()) :: {:ok, iodata()} | {:error, Error.t()}
   def encode_trailer_iodata(trailer, opts \\ []) do
-    do_encode_trailer(trailer, line_ending!(opts))
+    case do_encode_trailer_into(trailer, line_ending!(opts), <<>>) do
+      bin when is_binary(bin) -> {:ok, bin}
+      {:error, _} = err -> err
+    end
   end
 
   @doc """
@@ -416,9 +440,9 @@ defmodule FtDexParser.Encoder do
           {:halt, :halted}
 
         %Header{} = header, :header ->
-          with {:ok, io} <- do_encode_header(header, eol),
+          with bin when is_binary(bin) <- do_encode_header_into(header, eol, <<>>),
                :ok <- check_item_number(header.item_number, 1) do
-            {[{:ok, io}], {:body, 2, Header.response?(header)}}
+            {[{:ok, bin}], {:body, 2, Header.response?(header)}}
           else
             {:error, err} -> {[{:error, err}], :halted}
           end
@@ -443,19 +467,19 @@ defmodule FtDexParser.Encoder do
           {[{:error, err}], :halted}
 
         %Trailer{} = trailer, {:body, expected_item, _response?} ->
-          with {:ok, io} <- do_encode_trailer(trailer, eol),
+          with bin when is_binary(bin) <- do_encode_trailer_into(trailer, eol, <<>>),
                :ok <- check_item_number(trailer.item_number, expected_item),
                :ok <- check_item_count(trailer.item_count, expected_item) do
-            {[{:ok, io}], :done}
+            {[{:ok, bin}], :done}
           else
             {:error, err} -> {[{:error, err}], :halted}
           end
 
         item, {:body, expected_item, response?} ->
-          with {:ok, io, item_number} <-
-                 do_encode_sub_message_with_item(item, response?, unknown_mode, eol),
-               :ok <- check_item_number(item_number, expected_item) do
-            {[{:ok, io}], {:body, expected_item + 1, response?}}
+          with bin when is_binary(bin) <-
+                 do_encode_sub_message_into(item, response?, unknown_mode, eol, <<>>),
+               :ok <- check_item_number(item.header.item_number, expected_item) do
+            {[{:ok, bin}], {:body, expected_item + 1, response?}}
           else
             {:error, err} -> {[{:error, err}], :halted}
           end
@@ -555,45 +579,26 @@ defmodule FtDexParser.Encoder do
 
   # --- Envelope header & trailer ---
 
-  defp do_encode_header(%Header{sub_message_type: "ZHDR"} = h, eol) do
+  defp do_encode_header_into(%Header{sub_message_type: "ZHDR"} = h, eol, acc) do
     item_num = valid_item_num(h.item_number)
+    acc = <<acc::binary, ":79:/HSMT/ZHDR", eol::binary>>
 
-    with {:ok, ver} <- fmt_req(h.version, {:fixed_n, 3}, ":79:/HVRN/", item_num),
-         {:ok, mode} <-
-           fmt_req(h.mode, {:enum, {:fixed_a, 1}, Types.modes()}, ":79:/HMDE/", item_num),
-         {:ok, seq} <- fmt_req(h.item_number, {:fixed_n, 8}, ":79:/HSEQ/", item_num),
-         {:ok, hrsc_io} <- encode_response_split(h, eol, item_num),
-         {:ok, uftq} <- fmt_req(h.sequence_number, :sequence_number, ":79:/UFTQ/", item_num),
-         {:ok, iuse} <- fmt_req(h.user_id, :bic, ":79:/IUSE/", item_num),
-         {:ok, uopr} <- fmt_req(h.operator_reference, {:max_X, 8}, ":79:/UOPR/", item_num) do
-      {:ok,
-       [
-         ":79:/HSMT/ZHDR",
-         eol,
-         ":79:/HVRN/",
-         ver,
-         eol,
-         ":79:/HMDE/",
-         mode,
-         eol,
-         ":79:/HSEQ/",
-         seq,
-         eol,
-         hrsc_io,
-         ":79:/UFTQ/",
-         uftq,
-         eol,
-         ":79:/IUSE/",
-         iuse,
-         eol,
-         ":79:/UOPR/",
-         uopr,
-         eol
-       ]}
+    with bin when is_binary(bin) <-
+           append_req(acc, ":79:/HVRN/", h.version, {:fixed_n, 3}, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HMDE/", h.mode, @mode_spec, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HSEQ/", h.item_number, {:fixed_n, 8}, eol, item_num),
+         bin when is_binary(bin) <- append_response_split(bin, h, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/UFTQ/", h.sequence_number, :sequence_number, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/IUSE/", h.user_id, :bic, eol, item_num) do
+      append_req(bin, ":79:/UOPR/", h.operator_reference, {:max_X, 8}, eol, item_num)
     end
   end
 
-  defp do_encode_header(%Header{sub_message_type: other}, _eol) do
+  defp do_encode_header_into(%Header{sub_message_type: other}, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_header,
@@ -602,7 +607,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp do_encode_header(other, _eol) do
+  defp do_encode_header_into(other, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_header,
@@ -611,23 +616,25 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_response_split(
+  defp append_response_split(
+         acc,
          %Header{response_split_number: nil, more_response_files: nil},
          _eol,
          _item_num
        ) do
-    {:ok, []}
+    acc
   end
 
-  defp encode_response_split(
+  defp append_response_split(
+         acc,
          %Header{response_split_number: n, more_response_files: more?},
          eol,
          item_num
        )
        when not is_nil(n) and not is_nil(more?) do
-    case Types.format({n, more?}, :response_split) do
-      {:ok, wire} ->
-        {:ok, [":79:/HRSC/", wire, eol]}
+    case Types.append_formatted(acc, ":79:/HRSC/", {n, more?}, :response_split, eol) do
+      bin when is_binary(bin) ->
+        bin
 
       {:error, reason} ->
         {:error,
@@ -635,7 +642,7 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp encode_response_split(%Header{}, _eol, item_num) do
+  defp append_response_split(_acc, %Header{}, _eol, item_num) do
     {:error,
      Error.new(
        :invalid_field_value,
@@ -645,35 +652,21 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp do_encode_trailer(%Trailer{sub_message_type: "ZTLR"} = t, eol) do
+  defp do_encode_trailer_into(%Trailer{sub_message_type: "ZTLR"} = t, eol, acc) do
     item_num = valid_item_num(t.item_number)
+    acc = <<acc::binary, ":79:/HSMT/ZTLR", eol::binary>>
 
-    with {:ok, ver} <- fmt_req(t.version, {:fixed_n, 3}, ":79:/HVRN/", item_num),
-         {:ok, mode} <-
-           fmt_req(t.mode, {:enum, {:fixed_a, 1}, Types.modes()}, ":79:/HMDE/", item_num),
-         {:ok, seq} <- fmt_req(t.item_number, {:fixed_n, 8}, ":79:/HSEQ/", item_num),
-         {:ok, cnt} <- fmt_req(t.item_count, {:fixed_n, 8}, ":79:/NFTC/", item_num) do
-      {:ok,
-       [
-         ":79:/HSMT/ZTLR",
-         eol,
-         ":79:/HVRN/",
-         ver,
-         eol,
-         ":79:/HMDE/",
-         mode,
-         eol,
-         ":79:/HSEQ/",
-         seq,
-         eol,
-         ":79:/NFTC/",
-         cnt,
-         eol
-       ]}
+    with bin when is_binary(bin) <-
+           append_req(acc, ":79:/HVRN/", t.version, {:fixed_n, 3}, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HMDE/", t.mode, @mode_spec, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HSEQ/", t.item_number, {:fixed_n, 8}, eol, item_num) do
+      append_req(bin, ":79:/NFTC/", t.item_count, {:fixed_n, 8}, eol, item_num)
     end
   end
 
-  defp do_encode_trailer(%Trailer{sub_message_type: other}, _eol) do
+  defp do_encode_trailer_into(%Trailer{sub_message_type: other}, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_trailer,
@@ -682,7 +675,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp do_encode_trailer(other, _eol) do
+  defp do_encode_trailer_into(other, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_trailer,
@@ -693,26 +686,77 @@ defmodule FtDexParser.Encoder do
 
   # --- Sub-message dispatch ---
 
+  defp encode_body_and_trailer_into(
+         [],
+         trailer,
+         expected_item,
+         _response?,
+         _unknown_mode,
+         eol,
+         acc
+       ) do
+    with bin when is_binary(bin) <- do_encode_trailer_into(trailer, eol, acc),
+         :ok <- check_item_number(trailer.item_number, expected_item),
+         :ok <- check_item_count(trailer.item_count, expected_item) do
+      bin
+    end
+  end
+
+  defp encode_body_and_trailer_into(
+         [msg | rest],
+         trailer,
+         expected_item,
+         response?,
+         unknown_mode,
+         eol,
+         acc
+       ) do
+    case do_encode_sub_message_into(msg, response?, unknown_mode, eol, acc) do
+      next_acc when is_binary(next_acc) ->
+        case check_item_number(msg.header.item_number, expected_item) do
+          :ok ->
+            encode_body_and_trailer_into(
+              rest,
+              trailer,
+              expected_item + 1,
+              response?,
+              unknown_mode,
+              eol,
+              next_acc
+            )
+
+          {:error, _} = err ->
+            err
+        end
+
+      {:error, _} = err ->
+        err
+    end
+  end
+
   defp encode_body_messages([], expected_item, _response?, _unknown_mode, _eol, acc) do
     {:ok, Enum.reverse(acc), expected_item}
   end
 
   defp encode_body_messages([msg | rest], expected_item, response?, unknown_mode, eol, acc) do
-    with {:ok, io, item_number} <-
-           do_encode_sub_message_with_item(msg, response?, unknown_mode, eol),
-         :ok <- check_item_number(item_number, expected_item) do
-      encode_body_messages(rest, expected_item + 1, response?, unknown_mode, eol, [io | acc])
+    case do_encode_sub_message_into(msg, response?, unknown_mode, eol, <<>>) do
+      msg_bin when is_binary(msg_bin) ->
+        case check_item_number(msg.header.item_number, expected_item) do
+          :ok ->
+            encode_body_messages(rest, expected_item + 1, response?, unknown_mode, eol, [
+              msg_bin | acc
+            ])
+
+          {:error, _} = err ->
+            err
+        end
+
+      {:error, _} = err ->
+        err
     end
   end
 
-  defp do_encode_sub_message(msg, response?, unknown_mode, eol) do
-    with {:ok, io, _item_number} <-
-           do_encode_sub_message_with_item(msg, response?, unknown_mode, eol) do
-      {:ok, io}
-    end
-  end
-
-  defp do_encode_sub_message_with_item(%Header{sub_message_type: type}, _resp?, _mode, _eol) do
+  defp do_encode_sub_message_into(%Header{sub_message_type: type}, _resp?, _mode, _eol, _acc) do
     {:error,
      Error.new(
        :unexpected_control_message,
@@ -721,7 +765,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp do_encode_sub_message_with_item(%Trailer{sub_message_type: type}, _resp?, _mode, _eol) do
+  defp do_encode_sub_message_into(%Trailer{sub_message_type: type}, _resp?, _mode, _eol, _acc) do
     {:error,
      Error.new(
        :unexpected_control_message,
@@ -730,21 +774,21 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp do_encode_sub_message_with_item(
+  defp do_encode_sub_message_into(
          %RawSubMessage{header: %CrestHeader{} = header, fields: fields},
          response?,
          unknown_mode,
-         eol
+         eol,
+         acc
        ) do
-    with {:ok, header_io} <- encode_crest_header(header, eol),
+    with bin when is_binary(bin) <- encode_crest_header_into(header, eol, acc),
          :ok <- check_response_consistency(header, response?),
-         :ok <- check_raw_allowed(header, unknown_mode),
-         {:ok, body_io} <- encode_raw_fields(fields, header.item_number, eol, []) do
-      {:ok, [header_io, body_io], header.item_number}
+         :ok <- check_raw_allowed(header, unknown_mode) do
+      encode_raw_fields_into(fields, header.item_number, eol, bin)
     end
   end
 
-  defp do_encode_sub_message_with_item(%RawSubMessage{header: bad}, _resp?, _mode, _eol) do
+  defp do_encode_sub_message_into(%RawSubMessage{header: bad}, _resp?, _mode, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_header,
@@ -753,7 +797,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp do_encode_sub_message_with_item(%{__struct__: mod} = msg, response?, _mode, eol) do
+  defp do_encode_sub_message_into(%{__struct__: mod} = msg, response?, _mode, eol, acc) do
     case Map.fetch(@header_rules, mod) do
       {:ok, {type, versions, direction, participant_rule}} ->
         case Map.get(msg, :header) do
@@ -764,7 +808,7 @@ defmodule FtDexParser.Encoder do
                 atom -> atom
               end
 
-            with {:ok, header_io} <- encode_crest_header(header, eol),
+            with bin when is_binary(bin) <- encode_crest_header_into(header, eol, acc),
                  :ok <- check_response_consistency(header, response?),
                  :ok <-
                    CrestHeader.validate(header,
@@ -773,19 +817,10 @@ defmodule FtDexParser.Encoder do
                      direction: direction,
                      participant_id: pid_mode
                    ),
-                 {template, blocks_cfg, exclusive} = mod.__encode_spec__(header.version),
-                 :ok <-
-                   check_no_unexpected_fields(
-                     msg,
-                     mod,
-                     template,
-                     [:__struct__, :header],
-                     header.item_number
-                   ),
-                 :ok <- check_exclusive(msg, exclusive, template, header.item_number),
-                 {:ok, body_io} <-
-                   encode_entries(template, msg, blocks_cfg, header.item_number, eol, []) do
-              {:ok, [header_io, body_io], header.item_number}
+                 {entries, struct_check, exclusive_check} = mod.__encode_plan__(header.version),
+                 :ok <- check_struct_fields(msg, mod, struct_check, header.item_number),
+                 :ok <- check_exclusive(msg, exclusive_check, header.item_number) do
+              encode_entries_into(entries, msg, header.item_number, eol, bin)
             end
 
           bad ->
@@ -807,7 +842,7 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp do_encode_sub_message_with_item(other, _resp?, _mode, _eol) do
+  defp do_encode_sub_message_into(other, _resp?, _mode, _eol, _acc) do
     {:error,
      Error.new(
        :unsupported_message_type,
@@ -830,7 +865,7 @@ defmodule FtDexParser.Encoder do
 
   # --- Common CREST Header ---
 
-  defp encode_crest_header(%CrestHeader{sub_message_type: type} = h, _eol)
+  defp encode_crest_header_into(%CrestHeader{sub_message_type: type} = h, _eol, _acc)
        when type in @control_types do
     {:error,
      Error.new(
@@ -841,46 +876,34 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_crest_header(%CrestHeader{} = h, eol) do
+  defp encode_crest_header_into(%CrestHeader{} = h, eol, acc) do
     item_num = valid_item_num(h.item_number)
 
-    with {:ok, hsmt} <- fmt_req(h.sub_message_type, {:fixed_a, 4}, ":79:/HSMT/", item_num),
-         {:ok, hvrn} <- fmt_req(h.version, {:fixed_n, 3}, ":79:/HVRN/", item_num),
-         {:ok, hmde} <-
-           fmt_req(h.mode, {:enum, {:fixed_a, 1}, Types.modes()}, ":79:/HMDE/", item_num),
-         {:ok, hseq} <- fmt_req(h.item_number, {:fixed_n, 8}, ":79:/HSEQ/", item_num),
-         {:ok, hrsq_io} <-
-           fmt_opt_line(h.item_response_number, {:fixed_n, 8}, ":79:/HRSQ/", eol, item_num),
-         {:ok, part_io} <- encode_participant_pair(h, eol, item_num) do
-      {:ok,
-       [
-         ":79:/HSMT/",
-         hsmt,
-         eol,
-         ":79:/HVRN/",
-         hvrn,
-         eol,
-         ":79:/HMDE/",
-         hmde,
-         eol,
-         ":79:/HSEQ/",
-         hseq,
-         eol,
-         hrsq_io,
-         part_io
-       ]}
+    with bin when is_binary(bin) <-
+           append_req(acc, ":79:/HSMT/", h.sub_message_type, {:fixed_a, 4}, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HVRN/", h.version, {:fixed_n, 3}, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HMDE/", h.mode, @mode_spec, eol, item_num),
+         bin when is_binary(bin) <-
+           append_req(bin, ":79:/HSEQ/", h.item_number, {:fixed_n, 8}, eol, item_num),
+         bin when is_binary(bin) <-
+           append_opt(bin, ":79:/HRSQ/", h.item_response_number, {:fixed_n, 8}, eol, item_num) do
+      append_participant_pair(bin, h, eol, item_num)
     end
   end
 
-  defp encode_participant_pair(
+  defp append_participant_pair(
+         acc,
          %CrestHeader{function_participant_id: nil, data_participant_id: nil},
          _eol,
          _item_num
        ) do
-    {:ok, []}
+    acc
   end
 
-  defp encode_participant_pair(
+  defp append_participant_pair(
+         _acc,
          %CrestHeader{function_participant_id: fpi, data_participant_id: nil},
          _eol,
          item_num
@@ -895,7 +918,8 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_participant_pair(
+  defp append_participant_pair(
+         _acc,
          %CrestHeader{function_participant_id: nil, data_participant_id: dpi},
          _eol,
          item_num
@@ -910,20 +934,21 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_participant_pair(
+  defp append_participant_pair(
+         acc,
          %CrestHeader{function_participant_id: fpi, data_participant_id: dpi},
          eol,
          item_num
        ) do
-    with {:ok, fpi_w} <- fmt_req(fpi, {:max_an, 5}, ":79:/HFPI/", item_num),
-         {:ok, dpi_w} <- fmt_req(dpi, {:max_an, 5}, ":79:/HDPI/", item_num) do
-      {:ok, [":79:/HFPI/", fpi_w, eol, ":79:/HDPI/", dpi_w, eol]}
+    with bin when is_binary(bin) <-
+           append_req(acc, ":79:/HFPI/", fpi, {:max_an, 5}, eol, item_num) do
+      append_req(bin, ":79:/HDPI/", dpi, {:max_an, 5}, eol, item_num)
     end
   end
 
   # --- RawSubMessage body fields ---
 
-  defp encode_raw_fields(fields, item_num, _eol, _acc) when not is_list(fields) do
+  defp encode_raw_fields_into(fields, item_num, _eol, _acc) when not is_list(fields) do
     {:error,
      Error.new(
        :invalid_field_value,
@@ -932,9 +957,9 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_raw_fields([], _item_num, _eol, acc), do: {:ok, Enum.reverse(acc)}
+  defp encode_raw_fields_into([], _item_num, _eol, acc), do: acc
 
-  defp encode_raw_fields(
+  defp encode_raw_fields_into(
          [%Field{value: value} = field | _],
          item_num,
          _eol,
@@ -950,7 +975,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_raw_fields(
+  defp encode_raw_fields_into(
          [%Field{tag: "79", codeword: "HSMT"} | _],
          item_num,
          _eol,
@@ -965,7 +990,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_raw_fields(
+  defp encode_raw_fields_into(
          [%Field{tag: "79", codeword: <<g, c1, c2, c3>> = cw, value: value} | rest],
          item_num,
          eol,
@@ -973,13 +998,21 @@ defmodule FtDexParser.Encoder do
        )
        when is_codeword_group(g) and is_upper_alnum(c1) and is_upper_alnum(c2) and
               is_upper_alnum(c3) and is_binary(value) do
-    case check_no_crlf(value, ":79:/#{cw}/", item_num) do
-      :ok -> encode_raw_fields(rest, item_num, eol, [[":79:/", cw, "/", value, eol] | acc])
-      {:error, _} = err -> err
+    if no_crlf?(value) do
+      next_acc = <<acc::binary, ":79:/", cw::binary, "/", value::binary, eol::binary>>
+      encode_raw_fields_into(rest, item_num, eol, next_acc)
+    else
+      {:error,
+       Error.new(
+         :invalid_line_ending,
+         "field value must not contain CR or LF (Section 3.4.2.3(f))",
+         field: ":79:/#{cw}/",
+         item_number: item_num
+       )}
     end
   end
 
-  defp encode_raw_fields([%Field{tag: "79", codeword: cw} | _], item_num, _eol, _acc) do
+  defp encode_raw_fields_into([%Field{tag: "79", codeword: cw} | _], item_num, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_codeword,
@@ -989,7 +1022,7 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_raw_fields(
+  defp encode_raw_fields_into(
          [%Field{tag: tag, codeword: nil, value: value} | rest],
          item_num,
          eol,
@@ -997,9 +1030,17 @@ defmodule FtDexParser.Encoder do
        )
        when is_binary(tag) and is_binary(value) do
     if valid_numeric_tag?(tag) do
-      case check_no_crlf(value, ":#{tag}:", item_num) do
-        :ok -> encode_raw_fields(rest, item_num, eol, [[":", tag, ":", value, eol] | acc])
-        {:error, _} = err -> err
+      if no_crlf?(value) do
+        next_acc = <<acc::binary, ":", tag::binary, ":", value::binary, eol::binary>>
+        encode_raw_fields_into(rest, item_num, eol, next_acc)
+      else
+        {:error,
+         Error.new(
+           :invalid_line_ending,
+           "field value must not contain CR or LF (Section 3.4.2.3(f))",
+           field: ":#{tag}:",
+           item_number: item_num
+         )}
       end
     else
       {:error,
@@ -1011,7 +1052,7 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp encode_raw_fields([other | _], item_num, _eol, _acc) do
+  defp encode_raw_fields_into([other | _], item_num, _eol, _acc) do
     {:error,
      Error.new(
        :invalid_field_syntax,
@@ -1028,34 +1069,45 @@ defmodule FtDexParser.Encoder do
 
   defp valid_numeric_tag?(_), do: false
 
-  defp check_no_crlf(value, field_label, item_num) do
-    case :binary.match(value, ["\r", "\n"]) do
-      :nomatch ->
-        :ok
+  defp no_crlf?(<<c, _::binary>>) when c == ?\r or c == ?\n, do: false
+  defp no_crlf?(<<_, rest::binary>>), do: no_crlf?(rest)
+  defp no_crlf?(<<>>), do: true
+
+  # --- Template body encoding ---
+
+  defp check_struct_fields(struct, _mod, {expected_size, [], _allowed_map}, _item_num)
+       when map_size(struct) == expected_size do
+    :ok
+  end
+
+  defp check_struct_fields(struct, mod, {expected_size, omitted_keys, _allowed_map}, item_num)
+       when map_size(struct) == expected_size do
+    check_omitted_keys(omitted_keys, struct, mod, item_num)
+  end
+
+  defp check_struct_fields(struct, mod, {_size, _omitted, allowed_map}, item_num) do
+    check_struct_keys(:maps.next(:maps.iterator(struct)), mod, allowed_map, item_num)
+  end
+
+  defp check_struct_fields(struct, mod, {:dynamic, allowed_map}, item_num) do
+    check_struct_keys(:maps.next(:maps.iterator(struct)), mod, allowed_map, item_num)
+  end
+
+  defp check_omitted_keys([], _struct, _mod, _item_num), do: :ok
+
+  defp check_omitted_keys([key | rest], struct, mod, item_num) do
+    case Map.get(struct, key) do
+      val when val == nil or val == [] ->
+        check_omitted_keys(rest, struct, mod, item_num)
 
       _ ->
         {:error,
          Error.new(
-           :invalid_line_ending,
-           "field value must not contain CR or LF (Section 3.4.2.3(f))",
-           field: field_label,
+           :unexpected_field,
+           "field #{inspect(key)} is not allowed in #{inspect(mod)} for this message/version template",
            item_number: item_num
          )}
     end
-  end
-
-  # --- Template body encoding ---
-
-  defp check_no_unexpected_fields(struct, mod, template, ignored_keys, item_num) do
-    allowed = allowed_attrs(template, ignored_keys)
-    check_struct_keys(:maps.next(:maps.iterator(struct)), mod, allowed, item_num)
-  end
-
-  defp allowed_attrs(template, ignored_keys) do
-    Enum.reduce(template, MapSet.new(ignored_keys), fn
-      {:block, attr, _min, _item_tpl}, acc -> MapSet.put(acc, attr)
-      {_key, attr, _pres, _spec}, acc -> MapSet.put(acc, attr)
-    end)
   end
 
   defp check_struct_keys(:none, _mod, _allowed, _item_num), do: :ok
@@ -1066,7 +1118,7 @@ defmodule FtDexParser.Encoder do
   end
 
   defp check_struct_keys({key, _val, iter}, mod, allowed, item_num) do
-    if MapSet.member?(allowed, key) do
+    if is_map_key(allowed, key) do
       check_struct_keys(:maps.next(iter), mod, allowed, item_num)
     else
       {:error,
@@ -1078,24 +1130,18 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp check_exclusive(_msg, nil, _template, _item_num), do: :ok
+  defp check_exclusive(_msg, nil, _item_num), do: :ok
 
-  defp check_exclusive(msg, {group_a, group_b}, template, item_num) do
+  defp check_exclusive(msg, {group_a, group_b, labels}, item_num) do
     has_a? = Enum.any?(group_a, &(Map.get(msg, &1) != nil))
     first_b = Enum.find(group_b, &(Map.get(msg, &1) != nil))
 
     if has_a? and first_b != nil do
-      field_label =
-        Enum.find_value(template, ":79:/IDPS/", fn
-          {key, ^first_b, _, _} -> Field.format_key(key)
-          _ -> nil
-        end)
-
       {:error,
        Error.new(
          :conflicting_fields,
          "mutually exclusive field groups cannot both be populated",
-         field: field_label,
+         field: Map.get(labels, first_b, ":79:/IDPS/"),
          item_number: item_num
        )}
     else
@@ -1103,38 +1149,52 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp encode_entries([], _msg, _blocks_cfg, _item_num, _eol, acc) do
-    {:ok, Enum.reverse(acc)}
-  end
+  defp encode_entries_into([], _msg, _item_num, _eol, acc), do: acc
 
-  defp encode_entries(
-         [{:block, attr, min_count, item_template} | rest],
+  defp encode_entries_into(
+         [{:field, prefix, attr, presence, spec} | rest],
          msg,
-         blocks_cfg,
          item_num,
          eol,
          acc
        ) do
-    items = Map.get(msg, attr)
-    item_cfg = Map.fetch!(blocks_cfg, attr)
+    case append_scalar(acc, prefix, presence, spec, Map.get(msg, attr), item_num, eol) do
+      next_acc when is_binary(next_acc) ->
+        encode_entries_into(rest, msg, item_num, eol, next_acc)
 
-    with {:ok, block_io} <-
-           encode_block(attr, min_count, item_template, item_cfg, items, item_num, eol) do
-      encode_entries(rest, msg, blocks_cfg, item_num, eol, [block_io | acc])
+      {:error, _} = err ->
+        err
     end
   end
 
-  defp encode_entries([{key, attr, presence, spec} | rest], msg, blocks_cfg, item_num, eol, acc) do
-    value = Map.get(msg, attr)
+  defp encode_entries_into(
+         [{:block, attr, min_count, item_cfg, block_check, all_optional?, item_entries} | rest],
+         msg,
+         item_num,
+         eol,
+         acc
+       ) do
+    case encode_block_into(
+           acc,
+           attr,
+           min_count,
+           item_cfg,
+           block_check,
+           all_optional?,
+           item_entries,
+           Map.get(msg, attr),
+           item_num,
+           eol
+         ) do
+      next_acc when is_binary(next_acc) ->
+        encode_entries_into(rest, msg, item_num, eol, next_acc)
 
-    with {:ok, line_io} <- encode_scalar(key, presence, spec, value, item_num, eol) do
-      encode_entries(rest, msg, blocks_cfg, item_num, eol, [line_io | acc])
+      {:error, _} = err ->
+        err
     end
   end
 
-  defp encode_scalar(key, :required, _spec, nil, item_num, _eol) do
-    prefix = Field.format_key(key)
-
+  defp append_scalar(_acc, prefix, :required, _spec, nil, item_num, _eol) do
     {:error,
      Error.new(
        :missing_mandatory_field,
@@ -1144,21 +1204,19 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_scalar(key, :required_nullable, _spec, nil, _item_num, eol) do
-    {:ok, [Field.format_key(key), eol]}
+  defp append_scalar(acc, prefix, :required_nullable, _spec, nil, _item_num, eol) do
+    <<acc::binary, prefix::binary, eol::binary>>
   end
 
-  defp encode_scalar(_key, pres, _spec, nil, _item_num, _eol)
+  defp append_scalar(acc, _prefix, pres, _spec, nil, _item_num, _eol)
        when pres in [:optional, :optional_nullable] do
-    {:ok, []}
+    acc
   end
 
-  defp encode_scalar(key, _presence, spec, value, item_num, eol) do
-    prefix = Field.format_key(key)
-
-    case Types.format(value, spec) do
-      {:ok, wire} ->
-        {:ok, [prefix, wire, eol]}
+  defp append_scalar(acc, prefix, _presence, spec, value, item_num, eol) do
+    case Types.append_formatted(acc, prefix, value, spec, eol) do
+      bin when is_binary(bin) ->
+        bin
 
       {:error, reason} ->
         {:error, Error.new(:invalid_field_value, reason, field: prefix, item_number: item_num)}
@@ -1167,7 +1225,18 @@ defmodule FtDexParser.Encoder do
 
   # --- Repeating blocks ---
 
-  defp encode_block(attr, _min_count, _item_template, _item_cfg, items, item_num, _eol)
+  defp encode_block_into(
+         _acc,
+         attr,
+         _min_count,
+         _item_cfg,
+         _block_check,
+         _all_optional?,
+         _item_entries,
+         items,
+         item_num,
+         _eol
+       )
        when not is_list(items) do
     {:error,
      Error.new(
@@ -1178,7 +1247,18 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp encode_block(attr, min_count, item_template, item_cfg, items, item_num, eol) do
+  defp encode_block_into(
+         acc,
+         attr,
+         min_count,
+         item_cfg,
+         block_check,
+         all_optional?,
+         item_entries,
+         items,
+         item_num,
+         eol
+       ) do
     count = length(items)
 
     cond do
@@ -1201,83 +1281,163 @@ defmodule FtDexParser.Encoder do
          )}
 
       count == 0 ->
-        {:ok, [":18A:0", eol]}
+        <<acc::binary, ":18A:0", eol::binary>>
 
-      all_optional_block?(item_template) ->
-        allowed = block_allowed_attrs(item_cfg, item_template)
-
-        with {:ok, items_io} <-
+      all_optional? ->
+        with {:ok, item_bins} <-
                encode_all_optional_items(
                  items,
                  attr,
-                 item_template,
+                 item_entries,
                  item_cfg,
-                 allowed,
+                 block_check,
                  item_num,
                  eol,
                  nil,
                  []
                ) do
-          {:ok, [items_io, ":18A:", Integer.to_string(count), eol]}
+          acc
+          |> append_binaries(item_bins)
+          |> append_block_count(count, eol)
         end
 
       true ->
-        allowed = block_allowed_attrs(item_cfg, item_template)
+        case encode_standard_items_into(
+               items,
+               attr,
+               item_entries,
+               item_cfg,
+               block_check,
+               item_num,
+               eol,
+               acc
+             ) do
+          next_acc when is_binary(next_acc) ->
+            append_block_count(next_acc, count, eol)
 
-        with {:ok, items_io} <-
-               encode_standard_items(
-                 items,
-                 attr,
-                 item_template,
-                 item_cfg,
-                 allowed,
-                 item_num,
-                 eol,
-                 []
-               ) do
-          {:ok, [items_io, ":18A:", Integer.to_string(count), eol]}
+          {:error, _} = err ->
+            err
         end
     end
   end
 
-  defp block_allowed_attrs({:struct, _mod}, item_template),
-    do: allowed_attrs(item_template, [:__struct__])
-
-  defp block_allowed_attrs({:unwrap, _key}, _item_template), do: nil
-
-  defp all_optional_block?(item_template) do
-    Enum.all?(item_template, fn {_, _, pres, _} -> pres in [:optional, :optional_nullable] end)
+  defp append_block_count(acc, count, eol) when count < 10 do
+    <<acc::binary, ":18A:", ?0 + count, eol::binary>>
   end
 
-  defp encode_standard_items([], _attr, _item_tpl, _item_cfg, _allowed, _item_num, _eol, acc) do
-    {:ok, Enum.reverse(acc)}
+  defp append_block_count(acc, count, eol) do
+    <<acc::binary, ":18A:", ?0 + div(count, 10), ?0 + rem(count, 10), eol::binary>>
   end
 
-  defp encode_standard_items(
+  defp append_binaries(acc, []), do: acc
+
+  defp append_binaries(acc, [bin | rest]) when is_binary(bin) do
+    append_binaries(<<acc::binary, bin::binary>>, rest)
+  end
+
+  defp encode_standard_items_into(
+         [],
+         _attr,
+         _item_entries,
+         _item_cfg,
+         _block_check,
+         _item_num,
+         _eol,
+         acc
+       ) do
+    acc
+  end
+
+  defp encode_standard_items_into(
          [item | rest],
          attr,
-         item_tpl,
-         item_cfg,
-         allowed,
+         item_entries,
+         {:struct, smod} = item_cfg,
+         block_check,
          item_num,
          eol,
          acc
        ) do
-    with {:ok, map_item} <- unwrap_block_item(item, item_cfg, allowed, attr, item_num),
-         {:ok, item_io, _first, _last} <-
-           encode_item_fields(item_tpl, map_item, 0, item_num, eol, nil, nil, []) do
-      encode_standard_items(rest, attr, item_tpl, item_cfg, allowed, item_num, eol, [
-        item_io | acc
-      ])
+    case item do
+      %{__struct__: ^smod} ->
+        with :ok <- check_struct_fields(item, smod, block_check, item_num),
+             next_acc when is_binary(next_acc) <-
+               encode_std_item_fields_into(item_entries, item, item_num, eol, acc) do
+          encode_standard_items_into(
+            rest,
+            attr,
+            item_entries,
+            item_cfg,
+            block_check,
+            item_num,
+            eol,
+            next_acc
+          )
+        end
+
+      other ->
+        {:error,
+         Error.new(
+           :invalid_field_value,
+           "expected %#{inspect(smod)}{} in repeating block #{attr}, got #{inspect(other)}",
+           field: ":18A:",
+           item_number: item_num
+         )}
+    end
+  end
+
+  defp encode_standard_items_into(
+         [value | rest],
+         attr,
+         [{prefix, _iattr, presence, spec}] = item_entries,
+         {:unwrap, _key} = item_cfg,
+         block_check,
+         item_num,
+         eol,
+         acc
+       ) do
+    case append_scalar(acc, prefix, presence, spec, value, item_num, eol) do
+      next_acc when is_binary(next_acc) ->
+        encode_standard_items_into(
+          rest,
+          attr,
+          item_entries,
+          item_cfg,
+          block_check,
+          item_num,
+          eol,
+          next_acc
+        )
+
+      {:error, _} = err ->
+        err
+    end
+  end
+
+  defp encode_std_item_fields_into([], _struct, _item_num, _eol, acc), do: acc
+
+  defp encode_std_item_fields_into(
+         [{prefix, attr, presence, spec} | rest],
+         struct,
+         item_num,
+         eol,
+         acc
+       ) do
+    case append_scalar(acc, prefix, presence, spec, Map.get(struct, attr), item_num, eol) do
+      next_acc when is_binary(next_acc) ->
+        encode_std_item_fields_into(rest, struct, item_num, eol, next_acc)
+
+      {:error, _} = err ->
+        err
     end
   end
 
   defp encode_all_optional_items(
          [],
          _attr,
-         _item_tpl,
+         _item_entries,
          _item_cfg,
-         _allowed,
+         _block_check,
          _item_num,
          _eol,
          _prev_last,
@@ -1289,25 +1449,25 @@ defmodule FtDexParser.Encoder do
   defp encode_all_optional_items(
          [item | rest],
          attr,
-         item_tpl,
+         item_entries,
          item_cfg,
-         allowed,
+         block_check,
          item_num,
          eol,
          prev_last_idx,
          acc
        ) do
-    with {:ok, map_item} <- unwrap_block_item(item, item_cfg, allowed, attr, item_num),
-         {:ok, item_io, first_idx, last_idx} <-
-           encode_item_fields(item_tpl, map_item, 0, item_num, eol, nil, nil, []),
+    with {:ok, map_item} <- unwrap_block_item(item, item_cfg, block_check, attr, item_num),
+         {:ok, item_bin, first_idx, last_idx} <-
+           encode_opt_item_fields_into(item_entries, map_item, 0, item_num, eol, nil, nil, <<>>),
          {:ok, next_acc, next_last} <-
            anchor_optional_occurrence(
-             item_io,
+             item_bin,
              first_idx,
              last_idx,
              prev_last_idx,
              acc,
-             item_tpl,
+             item_entries,
              attr,
              item_num,
              eol
@@ -1315,9 +1475,9 @@ defmodule FtDexParser.Encoder do
       encode_all_optional_items(
         rest,
         attr,
-        item_tpl,
+        item_entries,
         item_cfg,
-        allowed,
+        block_check,
         item_num,
         eol,
         next_last,
@@ -1327,10 +1487,10 @@ defmodule FtDexParser.Encoder do
   end
 
   # First occurrence, all fields nil -> emit first :optional_nullable tag as anchor if available.
-  defp anchor_optional_occurrence(_io, nil, nil, nil, [], item_tpl, attr, item_num, eol) do
-    case find_nullable_at_or_before(item_tpl, length(item_tpl)) do
-      {idx, key} ->
-        {:ok, [[Field.format_key(key), eol]], idx}
+  defp anchor_optional_occurrence(_bin, nil, nil, nil, [], item_entries, attr, item_num, eol) do
+    case find_nullable_at_or_before(item_entries, length(item_entries)) do
+      {idx, prefix} ->
+        {:ok, [<<prefix::binary, eol::binary>>], idx}
 
       nil ->
         {:error,
@@ -1344,31 +1504,41 @@ defmodule FtDexParser.Encoder do
   end
 
   # First occurrence, non-empty.
-  defp anchor_optional_occurrence(io, _first, last, nil, [], _item_tpl, _attr, _item_num, _eol) do
-    {:ok, [io], last}
+  defp anchor_optional_occurrence(
+         bin,
+         _first,
+         last,
+         nil,
+         [],
+         _item_entries,
+         _attr,
+         _item_num,
+         _eol
+       ) do
+    {:ok, [bin], last}
   end
 
   # Subsequent occurrence, all fields nil.
   defp anchor_optional_occurrence(
-         _io,
+         _bin,
          nil,
          nil,
          prev_last,
-         [prev_io | older],
-         item_tpl,
+         [prev_bin | older],
+         item_entries,
          attr,
          item_num,
          eol
        ) do
-    case find_nullable_at_or_before(item_tpl, prev_last) do
-      {idx, key} ->
-        {:ok, [[Field.format_key(key), eol], prev_io | older], idx}
+    case find_nullable_at_or_before(item_entries, prev_last) do
+      {idx, prefix} ->
+        {:ok, [<<prefix::binary, eol::binary>>, prev_bin | older], idx}
 
       nil ->
-        case find_nullable_at_or_after(item_tpl, prev_last + 1) do
-          {idx, key} ->
-            anchor = [Field.format_key(key), eol]
-            {:ok, [anchor, [prev_io, anchor] | older], idx}
+        case find_nullable_at_or_after(item_entries, prev_last + 1) do
+          {idx, prefix} ->
+            anchor = <<prefix::binary, eol::binary>>
+            {:ok, [anchor, <<prev_bin::binary, anchor::binary>> | older], idx}
 
           nil ->
             {:error,
@@ -1384,40 +1554,40 @@ defmodule FtDexParser.Encoder do
 
   # Subsequent occurrence whose first emitted tag already triggers a new block occurrence.
   defp anchor_optional_occurrence(
-         io,
+         bin,
          first,
          last,
          prev_last,
          acc,
-         _item_tpl,
+         _item_entries,
          _attr,
          _item_num,
          _eol
        )
        when first <= prev_last do
-    {:ok, [io | acc], last}
+    {:ok, [bin | acc], last}
   end
 
   # Subsequent occurrence whose fields strictly follow prev_last -> anchor boundary if possible.
   defp anchor_optional_occurrence(
-         io,
+         bin,
          first,
          last,
          prev_last,
-         [prev_io | older],
-         item_tpl,
+         [prev_bin | older],
+         item_entries,
          attr,
          item_num,
          eol
        ) do
-    case find_nullable_at_or_before(item_tpl, prev_last) do
-      {_idx, key} ->
-        {:ok, [[Field.format_key(key), eol, io], prev_io | older], last}
+    case find_nullable_at_or_before(item_entries, prev_last) do
+      {_idx, prefix} ->
+        {:ok, [<<prefix::binary, eol::binary, bin::binary>>, prev_bin | older], last}
 
       nil ->
-        case find_nullable_at_or_after(item_tpl, first) do
-          {_idx, key} ->
-            {:ok, [io, [prev_io, Field.format_key(key), eol] | older], last}
+        case find_nullable_at_or_after(item_entries, first) do
+          {_idx, prefix} ->
+            {:ok, [bin, <<prev_bin::binary, prefix::binary, eol::binary>> | older], last}
 
           nil ->
             {:error,
@@ -1431,31 +1601,43 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp find_nullable_at_or_before(item_tpl, max_idx) do
-    item_tpl
-    |> Enum.with_index()
-    |> Enum.find_value(fn
-      {{key, _attr, :optional_nullable, _spec}, idx} when idx <= max_idx -> {idx, key}
-      _ -> nil
-    end)
+  defp find_nullable_at_or_before(item_entries, max_idx) do
+    find_nullable_before(item_entries, 0, max_idx)
   end
 
-  defp find_nullable_at_or_after(item_tpl, min_idx) do
-    item_tpl
-    |> Enum.with_index()
-    |> Enum.find_value(fn
-      {{key, _attr, :optional_nullable, _spec}, idx} when idx >= min_idx -> {idx, key}
-      _ -> nil
-    end)
+  defp find_nullable_before([], _idx, _max_idx), do: nil
+  defp find_nullable_before(_entries, idx, max_idx) when idx > max_idx, do: nil
+
+  defp find_nullable_before([{prefix, _attr, :optional_nullable, _spec} | _], idx, _max_idx) do
+    {idx, prefix}
   end
 
-  defp unwrap_block_item(%{__struct__: mod} = item, {:struct, mod}, allowed, _attr, item_num) do
-    with :ok <- check_struct_keys(:maps.next(:maps.iterator(item)), mod, allowed, item_num) do
+  defp find_nullable_before([_ | rest], idx, max_idx) do
+    find_nullable_before(rest, idx + 1, max_idx)
+  end
+
+  defp find_nullable_at_or_after(item_entries, min_idx) do
+    find_nullable_after(item_entries, 0, min_idx)
+  end
+
+  defp find_nullable_after([], _idx, _min_idx), do: nil
+
+  defp find_nullable_after([{prefix, _attr, :optional_nullable, _spec} | _], idx, min_idx)
+       when idx >= min_idx do
+    {idx, prefix}
+  end
+
+  defp find_nullable_after([_ | rest], idx, min_idx) do
+    find_nullable_after(rest, idx + 1, min_idx)
+  end
+
+  defp unwrap_block_item(%{__struct__: mod} = item, {:struct, mod}, block_check, _attr, item_num) do
+    with :ok <- check_struct_fields(item, mod, block_check, item_num) do
       {:ok, item}
     end
   end
 
-  defp unwrap_block_item(item, {:struct, expected_mod}, _allowed, attr, item_num) do
+  defp unwrap_block_item(item, {:struct, expected_mod}, _block_check, attr, item_num) do
     {:error,
      Error.new(
        :invalid_field_value,
@@ -1465,16 +1647,16 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp unwrap_block_item(value, {:unwrap, key}, _allowed, _attr, _item_num) do
+  defp unwrap_block_item(value, {:unwrap, key}, _block_check, _attr, _item_num) do
     {:ok, %{key => value}}
   end
 
-  defp encode_item_fields([], _map_item, _idx, _item_num, _eol, first_idx, last_idx, acc) do
-    {:ok, Enum.reverse(acc), first_idx, last_idx}
+  defp encode_opt_item_fields_into([], _map_item, _idx, _item_num, _eol, first_idx, last_idx, acc) do
+    {:ok, acc, first_idx, last_idx}
   end
 
-  defp encode_item_fields(
-         [{key, attr, presence, spec} | rest],
+  defp encode_opt_item_fields_into(
+         [{prefix, attr, _presence, spec} | rest],
          map_item,
          idx,
          item_num,
@@ -1483,27 +1665,45 @@ defmodule FtDexParser.Encoder do
          last_idx,
          acc
        ) do
-    value = Map.get(map_item, attr)
+    case Map.get(map_item, attr) do
+      nil ->
+        encode_opt_item_fields_into(
+          rest,
+          map_item,
+          idx + 1,
+          item_num,
+          eol,
+          first_idx,
+          last_idx,
+          acc
+        )
 
-    case encode_scalar(key, presence, spec, value, item_num, eol) do
-      {:ok, []} ->
-        encode_item_fields(rest, map_item, idx + 1, item_num, eol, first_idx, last_idx, acc)
+      value ->
+        case Types.append_formatted(acc, prefix, value, spec, eol) do
+          next_acc when is_binary(next_acc) ->
+            new_first = if first_idx == nil, do: idx, else: first_idx
 
-      {:ok, line_io} ->
-        new_first = if first_idx == nil, do: idx, else: first_idx
+            encode_opt_item_fields_into(
+              rest,
+              map_item,
+              idx + 1,
+              item_num,
+              eol,
+              new_first,
+              idx,
+              next_acc
+            )
 
-        encode_item_fields(rest, map_item, idx + 1, item_num, eol, new_first, idx, [
-          line_io | acc
-        ])
-
-      {:error, _} = err ->
-        err
+          {:error, reason} ->
+            {:error,
+             Error.new(:invalid_field_value, reason, field: prefix, item_number: item_num)}
+        end
     end
   end
 
   # --- Envelope & formatting helpers ---
 
-  defp fmt_req(nil, _spec, field_label, item_num) do
+  defp append_req(_acc, field_label, nil, _spec, _eol, item_num) do
     {:error,
      Error.new(
        :missing_mandatory_field,
@@ -1513,10 +1713,10 @@ defmodule FtDexParser.Encoder do
      )}
   end
 
-  defp fmt_req(value, spec, field_label, item_num) do
-    case Types.format(value, spec) do
-      {:ok, wire} ->
-        {:ok, wire}
+  defp append_req(acc, field_label, value, spec, eol, item_num) do
+    case Types.append_formatted(acc, field_label, value, spec, eol) do
+      bin when is_binary(bin) ->
+        bin
 
       {:error, reason} ->
         {:error,
@@ -1524,12 +1724,12 @@ defmodule FtDexParser.Encoder do
     end
   end
 
-  defp fmt_opt_line(nil, _spec, _field_label, _eol, _item_num), do: {:ok, []}
+  defp append_opt(acc, _field_label, nil, _spec, _eol, _item_num), do: acc
 
-  defp fmt_opt_line(value, spec, field_label, eol, item_num) do
-    case Types.format(value, spec) do
-      {:ok, wire} ->
-        {:ok, [field_label, wire, eol]}
+  defp append_opt(acc, field_label, value, spec, eol, item_num) do
+    case Types.append_formatted(acc, field_label, value, spec, eol) do
+      bin when is_binary(bin) ->
+        bin
 
       {:error, reason} ->
         {:error,

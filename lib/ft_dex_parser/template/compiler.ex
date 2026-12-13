@@ -43,7 +43,9 @@ defmodule FtDexParser.Template.Compiler do
       |> Module.get_attribute(:__ft_dex_encode_specs__, [])
       |> Enum.reverse()
 
-    clauses =
+    struct_map = Module.get_attribute(env.module, :struct)
+
+    spec_clauses =
       for {ver, spec} <- specs do
         pat = if ver == :any, do: quote(do: _version), else: ver
 
@@ -52,9 +54,22 @@ defmodule FtDexParser.Template.Compiler do
         end
       end
 
+    plan_clauses =
+      for {ver, {template, blocks_cfg, exclusive}} <- specs do
+        pat = if ver == :any, do: quote(do: _version), else: ver
+        plan = build_encode_plan(struct_map, template, blocks_cfg, exclusive)
+
+        quote do
+          def __encode_plan__(unquote(pat)), do: unquote(Macro.escape(plan))
+        end
+      end
+
     quote do
       @doc false
-      unquote_splicing(clauses)
+      unquote_splicing(spec_clauses)
+
+      @doc false
+      unquote_splicing(plan_clauses)
     end
   end
 
@@ -645,6 +660,92 @@ defmodule FtDexParser.Template.Compiler do
     quote do
       unquote(Map.fetch!(acc_vars, {:present, first})) or
         unquote(presence_or_expr(rest, acc_vars))
+    end
+  end
+
+  defp build_encode_plan(struct_map, template, blocks_cfg, exclusive) do
+    struct_check = build_struct_check(struct_map, template, [:__struct__, :header])
+
+    entries =
+      Enum.map(template, fn
+        {:block, attr, min_count, item_template} ->
+          item_cfg = Map.fetch!(blocks_cfg, attr)
+
+          compiled_items =
+            Enum.map(item_template, fn {key, iattr, pres, spec} ->
+              {format_prefix(key), iattr, pres, spec}
+            end)
+
+          all_optional? =
+            Enum.all?(item_template, fn {_, _, pres, _} ->
+              pres in [:optional, :optional_nullable]
+            end)
+
+          block_struct_check =
+            case item_cfg do
+              {:struct, smod} ->
+                smap =
+                  case Code.ensure_compiled(smod) do
+                    {:module, ^smod} ->
+                      if function_exported?(smod, :__struct__, 0),
+                        do: smod.__struct__(),
+                        else: nil
+
+                    _ ->
+                      nil
+                  end
+
+                build_struct_check(smap, item_template, [:__struct__])
+
+              {:unwrap, _} ->
+                nil
+            end
+
+          {:block, attr, min_count, item_cfg, block_struct_check, all_optional?, compiled_items}
+
+        {key, attr, presence, spec} ->
+          {:field, format_prefix(key), attr, presence, spec}
+      end)
+
+    exclusive_check =
+      case exclusive do
+        nil ->
+          nil
+
+        {group_a, group_b} ->
+          labels =
+            Map.new(group_b, fn b ->
+              label =
+                Enum.find_value(template, ":79:/IDPS/", fn
+                  {key, ^b, _, _} -> format_prefix(key)
+                  _ -> nil
+                end)
+
+              {b, label}
+            end)
+
+          {group_a, group_b, labels}
+      end
+
+    {entries, struct_check, exclusive_check}
+  end
+
+  defp build_struct_check(struct_map, template, ignored_keys) do
+    template_attrs = MapSet.new(template, &entry_attr/1)
+    allowed_map = Map.new(ignored_keys ++ MapSet.to_list(template_attrs), &{&1, true})
+
+    case struct_map do
+      map when is_map(map) ->
+        omitted =
+          map
+          |> Map.keys()
+          |> Enum.reject(&(&1 in ignored_keys or MapSet.member?(template_attrs, &1)))
+          |> Enum.sort()
+
+        {map_size(map), omitted, allowed_map}
+
+      nil ->
+        {:dynamic, allowed_map}
     end
   end
 
